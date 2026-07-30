@@ -20,11 +20,14 @@ on GitHub Pages so the reports can be read from anywhere.
 The generator reads each `../<slug>/report/REPORT.md` and rewrites the HTML here:
 
 ```bash
-/Users/gieunkwak/Data_Analytics/SlowAI/contents_database/.venv/bin/python build_pages.py
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python build_pages.py
 ```
 
 Reports currently published (edit the `PROJECTS` list in `build_pages.py` to add/remove):
 
+- `sk-ugps-business`
 - `forward-deployed-engineering-korea`
 - `stock-investing`
 - `bioprocess-e2e`

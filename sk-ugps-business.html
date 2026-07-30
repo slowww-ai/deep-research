@@ -1,0 +1,957 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SK가스 UGPS의 핵심 운전 및 수익 창출 메커니즘</title>
+<style>
+:root{
+  --bg:#fbfbfa; --fg:#1b1b18; --muted:#6b6b63; --line:#e7e6e1;
+  --accent:#3b5bdb; --card:#fff; --warn:#b5820a; --sidebar:#f4f3ef;
+  --maxw:44rem;
+}
+:root[data-theme=dark]{
+  --bg:#141414; --fg:#e6e6e1; --muted:#9a9a90; --line:#2b2b28;
+  --accent:#8aa0ff; --card:#1c1c1a; --warn:#e0a83a; --sidebar:#1a1a18;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme=light]){
+    --bg:#141414; --fg:#e6e6e1; --muted:#9a9a90; --line:#2b2b28;
+    --accent:#8aa0ff; --card:#1c1c1a; --warn:#e0a83a; --sidebar:#1a1a18;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font:17px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:.6rem;
+  padding:.55rem .9rem;background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:saturate(1.2) blur(8px);border-bottom:1px solid var(--line);
+  padding-top:calc(.55rem + env(safe-area-inset-top));}
+.topbar .home{font-size:1.25rem;line-height:1;color:var(--fg);padding:.1rem .3rem}
+.topbar .crumb{font-weight:600;font-size:.95rem;flex:1;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.topbar button,.topbar .alternate{background:none;border:1px solid var(--line);color:var(--fg);
+  border-radius:8px;padding:.28rem .6rem;font-size:.85rem;cursor:pointer}
+.topbar .alternate:hover{text-decoration:none;border-color:var(--accent);color:var(--accent)}
+#toc-btn{display:none}
+
+.layout{display:grid;grid-template-columns:19rem 1fr;gap:0;align-items:start}
+.toc{position:sticky;top:3.1rem;align-self:start;height:calc(100vh - 3.1rem);
+  background:var(--sidebar);border-right:1px solid var(--line);
+  padding:.8rem .5rem .8rem .9rem;display:flex;flex-direction:column}
+#toc-filter{width:100%;padding:.45rem .6rem;margin-bottom:.6rem;border:1px solid var(--line);
+  border-radius:8px;background:var(--bg);color:var(--fg);font-size:.85rem}
+.toc-scroll{overflow-y:auto;padding-right:.3rem}
+.toc ul{list-style:none;margin:0;padding:0}
+.toc li.part>a{display:block;font-weight:650;font-size:.86rem;margin-top:.7rem;color:var(--fg)}
+.toc li.leaf>a{display:block;font-size:.82rem;color:var(--muted);padding:.12rem 0 .12rem .7rem;
+  border-left:2px solid transparent}
+.toc li.leaf>a:hover{color:var(--fg)}
+.toc a.active{color:var(--accent)!important;border-left-color:var(--accent)!important}
+.toc li.hide{display:none}
+
+.content{min-width:0;padding:1.2rem 1.4rem 4rem}
+article{max-width:var(--maxw);margin:0 auto}
+article h1{font-size:1.9rem;line-height:1.25;margin:.4rem 0 1rem}
+article h2{font-size:1.4rem;margin:2.4rem 0 .6rem;padding-top:.5rem;border-top:1px solid var(--line)}
+article h3{font-size:1.15rem;margin:1.8rem 0 .5rem}
+article h4{font-size:1rem;margin:1.3rem 0 .4rem;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.04em}
+article p{margin:.7rem 0}
+article blockquote{margin:1rem 0;padding:.6rem 1rem;background:var(--card);
+  border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;
+  font-size:.94rem;color:var(--muted)}
+article blockquote strong{color:var(--fg)}
+article table{border-collapse:collapse;width:100%;display:block;overflow-x:auto;font-size:.9rem}
+article th,article td{border:1px solid var(--line);padding:.4rem .6rem;text-align:left}
+article code{background:var(--card);border:1px solid var(--line);border-radius:5px;
+  padding:.05rem .35rem;font-size:.88em}
+article pre{background:var(--card);border:1px solid var(--line);border-radius:10px;
+  padding:.9rem 1rem;overflow-x:auto}
+article pre code{border:0;padding:0}
+article img{max-width:100%;height:auto;border-radius:8px}
+article ul,article ol{padding-left:1.3rem}
+article hr{border:0;border-top:1px solid var(--line);margin:2rem 0}
+:target{scroll-margin-top:4rem}
+.pagefoot{margin:3rem auto 0;max-width:var(--maxw);color:var(--muted);
+  font-size:.82rem;border-top:1px solid var(--line);padding-top:1rem}
+
+#scrim{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20}
+
+@media (max-width:820px){
+  .layout{display:block}
+  #toc-btn{display:inline-block}
+  .toc{position:fixed;top:0;left:0;z-index:25;width:80%;max-width:20rem;height:100vh;
+    transform:translateX(-100%);transition:transform .22s ease;
+    padding-top:calc(.8rem + env(safe-area-inset-top));box-shadow:2px 0 18px rgba(0,0,0,.15)}
+  .toc.open{transform:none}
+  #scrim.open{display:block}
+  .content{padding:1rem 1.05rem 4rem}
+  article h1{font-size:1.6rem}
+  body{font-size:16px}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="home" href="index.html" title="All reports">&#8592;</a>
+  <span class="crumb">SK가스 UGPS의 핵심 운전 및 수익 창출 메커니즘</span>
+
+  <button id="toc-btn" aria-label="Contents">Contents</button>
+  <button id="theme-btn" aria-label="Toggle theme">&#9681;</button>
+</header>
+<div class="layout">
+  <nav id="toc" class="toc" aria-label="Table of contents">
+    <input id="toc-filter" type="search" placeholder="Filter sections…" autocomplete="off">
+    <div class="toc-scroll"><ul><li class="part"><a href="#_1" data-t="핵심 결론">핵심 결론</a></li><li class="part"><a href="#_2" data-t="목차">목차</a></li><li class="part"><a href="#1-ugps" data-t="1. ugps는 구체적으로 어떻게 운전되는가">1. UGPS는 구체적으로 어떻게 운전되는가</a><ul><li class="leaf"><a href="#1-ugps_1" data-t="1 ugps는 구체적으로 어떻게 운전되는가">1 UGPS는 구체적으로 어떻게 운전되는가</a></li><li class="leaf"><a href="#1-ugps_2" data-t="1 ugps는 구체적으로 어떻게 운전되는가">1 UGPS는 구체적으로 어떻게 운전되는가</a></li></ul></li><li class="part"><a href="#2-ugps" data-t="2. ugps는 어떤 수익과 비용 구조로 돈을 버는가">2. UGPS는 어떤 수익과 비용 구조로 돈을 버는가</a><ul><li class="leaf"><a href="#2-ugps_1" data-t="2 ugps는 어떤 수익과 비용 구조로 돈을 버는가">2 UGPS는 어떤 수익과 비용 구조로 돈을 버는가</a></li><li class="leaf"><a href="#2-ugps_2" data-t="2 ugps는 어떤 수익과 비용 구조로 돈을 버는가">2 UGPS는 어떤 수익과 비용 구조로 돈을 버는가</a></li></ul></li><li class="part"><a href="#3-sk-ugps" data-t="3. sk가스는 ugps에서 어떻게 가치를 회수하는가">3. SK가스는 UGPS에서 어떻게 가치를 회수하는가</a><ul><li class="leaf"><a href="#3-sk-ugps_1" data-t="3 sk가스는 ugps에서 어떻게 가치를 회수하는가">3 SK가스는 UGPS에서 어떻게 가치를 회수하는가</a></li><li class="leaf"><a href="#3-sk-ugps_2" data-t="3 sk가스는 ugps에서 어떻게 가치를 회수하는가">3 SK가스는 UGPS에서 어떻게 가치를 회수하는가</a></li></ul></li><li class="part"><a href="#4-ugps" data-t="4. 무엇이 ugps의 이익을 움직이는가">4. 무엇이 UGPS의 이익을 움직이는가</a><ul><li class="leaf"><a href="#4-ugps_1" data-t="4 무엇이 ugps의 이익을 움직이는가">4 무엇이 UGPS의 이익을 움직이는가</a></li><li class="leaf"><a href="#4-ugps_2" data-t="4 무엇이 ugps의 이익을 움직이는가">4 무엇이 UGPS의 이익을 움직이는가</a></li></ul></li><li class="part"><a href="#a-tension-map" data-t="부록 a — tension map (소스 간 불일치)">부록 A — Tension Map (소스 간 불일치)</a></li><li class="part"><a href="#b-weak-evidence-ledger-25" data-t="부록 b — weak-evidence ledger (25개 약한 근거 주장)">부록 B — Weak-Evidence Ledger (25개 약한 근거 주장)</a></li><li class="part"><a href="#c-coverage-ledger" data-t="부록 c — coverage ledger (노드별 커버리지)">부록 C — Coverage Ledger (노드별 커버리지)</a></li><li class="part"><a href="#d-changelog" data-t="부록 d — changelog">부록 D — Changelog</a></li></ul></div>
+  </nav>
+  <main class="content">
+    <article><h1 id="sk-ugps-deep-research-report">SK가스 UGPS의 핵심 운전 및 수익 창출 메커니즘 — Deep Research Report</h1>
+<blockquote>
+<p><strong>목적:</strong> UGPS에서 연료가 조달·투입되어 전력으로 판매되고, 그 수익이 비용·금융구조를 거쳐 UGPS와 SK가스의 가치로 귀속되는 구체적 메커니즘을 투자자 관점에서 이해한다.<br />
+<strong>Map version:</strong> 1 · <strong>Axis:</strong> 현금창출 인과사슬 · <strong>Leaves:</strong> 4 · <strong>As of:</strong> 2026-07-30</p>
+<p><strong>증거:</strong> 155개 주장 (solid 130 / weak 25) · 고유 소스 95개. ⚠️ = 약한 근거(저신뢰 또는 blog/forum 소스).</p>
+</blockquote>
+<h2 id="_1">핵심 결론</h2>
+<ul>
+<li><strong>운전의 본질:</strong> UGPS는 LNG 기준 1,212MW, LPG 기준 1,171MW의 듀얼연료 복합화력발전소다. 두 대의 가스터빈이 1차 발전을 하고, 두 대의 배열회수보일러가 배기열로 증기를 만들어 한 대의 증기터빈에서 추가 발전한다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/company-outline.html">UGPS 회사개요</a>, <a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>).</li>
+<li><strong>연료의 흐름:</strong> LNG는 SK Gas International의 장기조달과 KET의 하역·저장·기화·송출, 장기 배관계약을 거쳐 들어오고, LPG는 SK가스의 울산 LPG 인프라를 대체 경로로 활용한다. 다만 실제 연료전환 임계가격과 장기계약의 take-or-pay 조건은 공개되지 않았다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>, <a target="_blank" rel="noopener" href="https://esg.skgas.co.kr/assets/images/pdf/SKgas_2024_Sustainability_Report_kr.pdf">SK가스 지속가능경영보고서</a>).</li>
+<li><strong>매출의 흐름:</strong> UGPS는 고정가격 PPA가 아니라 KPX 시장에 공급가능용량을 입찰하고 급전받아 발전한다. 매출은 발전량에 연동되는 전력량정산금, 공급능력에 대한 용량정산금, 보조서비스와 기타 부가정산의 합으로 형성된다(<a target="_blank" rel="noopener" href="https://kpx.or.kr/menu.es?mid=a10401030000">KPX 전력거래 절차</a>, <a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>).</li>
+<li><strong>이익의 흐름:</strong> 전력시장 정산수익에서 LNG·LPG 연료비와 배출권비용을 빼면 발전 공헌이익이 되고, 여기서 O&amp;M·LTSA·인건비 등 고정운영비를 차감하면 EBITDA가 된다. 다시 세금·운전자본·유지보수 투자와 PF 원리금·준비금을 차감한 뒤에야 배당가능 현금이 된다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>, <a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20260624-41.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 UGPS 신용평가</a>).</li>
+<li><strong>SK가스의 가치 회수:</strong> 2026년 6월 지분거래 종결 후 기본 소유구조는 SK가스 51%, FI 49%이며 SK가스는 지배력을 유지한다. 따라서 UGPS 매출·영업이익은 계속 연결되더라도 지배주주 귀속 경제적 몫은 비지배지분을 분리해 보아야 하고, 여기에 연료·터미널 가치사슬 마진과 49% 지분매각대금 1.224조원을 별도로 더해야 한다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>, <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/29/000948/20260529001590/11341.htm">지분 양도 공시</a>, <a target="_blank" rel="noopener" href="https://www.yna.co.kr/view/AKR20260630149300003">거래 종결 보도</a>).</li>
+<li><strong>공개 실적이 보여주는 결과:</strong> UGPS는 2025년 매출 7,601억원, 영업이익 1,599억원으로 약 21.0%의 단순 영업이익률을 기록했다. 그러나 공개된 영업이익은 CFADS나 SK가스 배당수취액이 아니며, PF 상환과 주주간계약을 거친 실제 현금귀속은 별도 확인이 필요하다(<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20260624-41.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 UGPS 신용평가</a>).</li>
+</ul>
+<pre><code class="language-mermaid">flowchart LR
+    A[&quot;LNG 장기조달&quot;] --&gt; B[&quot;KET 저장·기화·배관&quot;]
+    C[&quot;LPG 조달·울산기지&quot;] --&gt; D{&quot;연료 선택&quot;}
+    B --&gt; D
+    D --&gt; E[&quot;UGPS 듀얼연료 복합화력&quot;]
+    E --&gt; F[&quot;KPX 입찰·급전·계량&quot;]
+    F --&gt; G[&quot;전력량 + 용량 + 보조·부가정산&quot;]
+    G --&gt; H[&quot;EBITDA·영업현금&quot;]
+    I[&quot;연료·탄소·O&amp;M·정비비&quot;] --&gt; H
+    H --&gt; J[&quot;CFADS&quot;]
+    J --&gt; K[&quot;PF 원리금·세금·준비금&quot;]
+    K --&gt; L[&quot;배당가능 현금&quot;]
+    L --&gt; M[&quot;SK가스 경제적 지분 51%&quot;]
+    L --&gt; N[&quot;FI 비지배지분 49%&quot;]
+</code></pre>
+<p>핵심 분석식은 다음과 같다.</p>
+<p><code>총정산수익 = 전력량정산 + 용량정산 + 보조서비스 + 기타 부가정산</code></p>
+<p><code>프로젝트 EBITDA ≈ 총정산수익 − 연료비 − 탄소비용 − 현금 O&amp;M·고정비</code></p>
+<p><code>배당가능 현금 ≈ EBITDA − 현금세금 − 유지보수 투자 − 운전자본 − PF 원리금·준비금</code></p>
+<p><code>SK가스 가치회수 = UGPS 배당·잔존지분 가치 + 연료·인프라 가치사슬 이익 + 지분매각 현금 − 잔존 보증·PF 위험</code></p>
+<h2 id="_2">목차</h2>
+<ol>
+<li><strong>UGPS는 구체적으로 어떻게 운전되는가</strong> — </li>
+<li><strong>UGPS는 어떤 수익과 비용 구조로 돈을 버는가</strong> — </li>
+<li><strong>SK가스는 UGPS에서 어떻게 가치를 회수하는가</strong> — </li>
+<li><strong>무엇이 UGPS의 이익을 움직이는가</strong> — </li>
+</ol>
+<hr />
+<h2 id="1-ugps">1. UGPS는 구체적으로 어떻게 운전되는가</h2>
+<p><em>LNG·LPG 조달과 터미널 물류에서 발전설비 운전, KPX 급전, 유지보수까지 전력 생산의 물리적·상업적 운전 루프를 규명한다.</em></p>
+<h3 id="1-ugps_1">1 UGPS는 구체적으로 어떻게 운전되는가</h3>
+<p>UGPS의 운전 메커니즘은 LNG 또는 LPG를 발전소까지 조달·수송한 뒤, 두 대의 가스터빈에서 먼저 전기를 만들고 그 배기가스의 열로 증기터빈을 다시 돌리는 복합화력 방식이며, 최종 산출물은 전력거래소(KPX)의 급전과 정산 절차를 거쳐 판매되는 전력이다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>, <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). 이 구조의 핵심은 단순히 발전소 한 곳의 효율만이 아니라, 연료 선택권·터미널과 배관의 가용성·발전기 공급가능용량·KPX 급전·정비일정이 하나의 연속된 운전 고리를 이룬다는 점이다(<a target="_blank" rel="noopener" href="https://esg.skgas.co.kr/assets/images/pdf/SKgas_2024_Sustainability_Report_kr.pdf">SK가스 지속가능경영보고서</a>, <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0045&amp;list_no=72149&amp;seq=2">KPX 전력시장 자료</a>, <a target="_blank" rel="noopener" href="https://www.hanaw.com/main/research/research/download.cmd?attachFileSeq=1&amp;bbsCd=2224&amp;bbsId=&amp;bbsSeq=1285994&amp;dbType=">하나증권 분석</a>).</p>
+<h4 id="_3">발전소와 듀얼연료 구성</h4>
+<p>UGPS가 현재 공식적으로 제시하는 발전단 설비용량은 LNG 운전 시 1,212MW, LPG 운전 시 1,171MW로, 같은 발전소라도 투입 연료에 따라 정격출력이 다르다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/company-outline.html">UGPS 회사개요</a>). 주기기는 Siemens SGT6-9000HL 가스터빈 410MW 두 대, 각 가스터빈에 대응하는 NEM 수평형 배열회수보일러(HRSG) 두 대, SST-5000 증기터빈 392MW 한 대이며, 전체는 하나의 2×2×1 블록으로 구성된다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>). 따라서 운전 단위는 ‘가스터빈 두 대가 각각 독립적으로 끝나는 발전소’가 아니라, 두 가스터빈의 배기가스가 각 HRSG에서 증기로 전환되고 그 증기가 공통 증기터빈 한 대에 연결되는 단일 복합발전 블록으로 이해해야 한다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>).</p>
+<p>UGPS 가스터빈의 연소기는 LNG와 LPG를 모두 사용할 수 있고, 연료가 연소하면서 만든 고온·고압 가스가 터빈 축을 회전시켜 1차 전력을 생산한다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>). 이어 각 가스터빈에서 나온 고온 배기가스가 HRSG의 물을 가열해 고온·고압 증기를 만들고, 이 증기가 증기터빈을 회전시켜 2차 전력을 추가로 생산한다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>). 즉, 연료를 한 번 태운 뒤 가스터빈에서 전기를 만들고 버려질 수 있는 배기열을 증기터빈에서 다시 전력으로 회수하는 것이 UGPS의 물리적 발전 원리다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>).</p>
+<p>이 단일 블록 구성은 공통 증기터빈과 그 주변 설비의 상태가 전체 출력에 영향을 줄 수 있음을 뜻하며, 실제 판매가능 전력은 모든 주기기가 기술적으로 낼 수 있는 명목용량과 항상 같지는 않다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>, <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0045&amp;list_no=72149&amp;seq=2">KPX 전력시장 자료</a>). 냉각탑에는 하루 약 2만3,000톤의 용수가 사용되므로, 냉각계통 역시 증기터빈을 포함한 복합발전 운전의 물리적 보조설비다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>). 또한 UGPS는 SOx 0.1ppm, NOx 3.8ppm, 먼지 4mg/㎥의 자체 대기배출 운영기준을 제시하고 있어 연료 선택과 출력 운전은 이 환경조건을 충족하는 범위에서 이루어져야 한다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/environmental-standards.html">UGPS 환경관리</a>).</p>
+<h4 id="ket">연료 조달과 KET·배관 물류</h4>
+<p>LNG와 LPG는 공급 주체와 물류경로가 다르다. LNG 직도입 주체는 SK Gas International이고 LPG 도입 주체는 SK가스이며, UGPS는 SK Gas International과 2024년 7월 1일 최대 15년의 LNG 장기구매계약을 체결했다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). 이 계약구조는 UGPS가 발전 직전에 현물시장에서만 연료를 사는 사업이라기보다, 장기 LNG 조달을 기본축으로 두면서 SK가스의 LPG 조달망을 대체축으로 활용하는 구조임을 보여준다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>, <a target="_blank" rel="noopener" href="https://esg.skgas.co.kr/assets/images/pdf/SKgas_2024_Sustainability_Report_kr.pdf">SK가스 지속가능경영보고서</a>).</p>
+<p>수입된 LNG의 물리적 관문은 코리아에너지터미널(KET)이다. UGPS의 KET 터미널이용계약은 LNG의 하역·저장·기화·송출을 포함하며, 상업운전일인 2024년 12월 1일부터 20년간 적용된다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). 신용평가 자료가 제시한 UGPS용 예약 LNG 저장용량은 19만㎘이고, KET는 SK가스와 저장용량 100%에 대해 20년 시설사용계약을 체결했다(<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20240111-7.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 KET 자료</a>). KET의 공식 서비스 범위도 LNG 입하·저장·기화송출로 규정돼 있으므로, 선박에서 내린 극저온 LNG는 탱크에 저장됐다가 기화와 송출을 거쳐 발전용 기체연료가 된다(<a target="_blank" rel="noopener" href="https://www.ket.co.kr/business/info/index.jsp">KET 사업안내</a>). 현장 보도에 따르면 KET는 해수를 열원으로 극저온 LNG를 천연가스로 기화한 뒤 배관으로 수요처에 보내며, UGPS와 KET를 잇는 LNG 배관은 약 7km로 소개됐다(<a target="_blank" rel="noopener" href="https://www.asiae.co.kr/article/2025032711191304386">아시아경제 현장보도</a>). ⚠️</p>
+<p>KET에서 발전소까지의 마지막 연결에는 별도 장기 배관계약이 걸려 있다. UGPS와 KD에코허브가 체결한 LNG 배관시설 이용계약은 2024년 8월 15일부터 20년간 적용된다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). LPG는 SK가스 울산기지에서 UGPS로 들어오며, 현장 보도는 두 시설이 약 3km의 LPG 배관으로 연결돼 있다고 설명한다(<a target="_blank" rel="noopener" href="https://www.asiae.co.kr/article/2025032711191304386">아시아경제 현장보도</a>). ⚠️ 이로써 LNG선·KET·LNG 배관이라는 주 경로에 문제가 생기거나 LNG 가격이 상승할 때, 울산 LPG 저장기지·LPG 배관이라는 별도 경로를 이용할 수 있는 물리적 이중화가 형성된다(<a target="_blank" rel="noopener" href="https://esg.skgas.co.kr/assets/images/pdf/SKgas_2024_Sustainability_Report_kr.pdf">SK가스 지속가능경영보고서</a>, <a target="_blank" rel="noopener" href="https://www.asiae.co.kr/article/2025032711191304386">아시아경제 현장보도</a>). ⚠️</p>
+<p>회사가 공식적으로 설명하는 연료 선택권의 가치는 LNG 수급이 불안하거나 가격이 상승할 때 LPG로 대체할 수 있다는 데 있다(<a target="_blank" rel="noopener" href="https://esg.skgas.co.kr/assets/images/pdf/SKgas_2024_Sustainability_Report_kr.pdf">SK가스 지속가능경영보고서</a>). 그러나 공개 사업보고서는 LNG 장기구매계약의 기간만 제시할 뿐 연간 계약물량·의무인수 조건·가격공식을 제시하지 않고, 회사 자료 역시 실제 시간별 LNG↔LPG 전환 알고리즘이나 전환시간·혼소범위를 제시하지 않는다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>, <a target="_blank" rel="noopener" href="https://esg.skgas.co.kr/assets/images/pdf/SKgas_2024_Sustainability_Report_kr.pdf">SK가스 지속가능경영보고서</a>). 따라서 UGPS의 연료 선택은 ‘매 순간 현물가격이 더 싼 연료를 즉시 고르는 것’으로 단정하기보다, 장기계약 의무·재고와 배관 가용성·연료별 정격출력·환경기준을 함께 충족시키는 운전 의사결정으로 보는 편이 근거에 부합한다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/company-outline.html">UGPS 회사개요</a>, <a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/environmental-standards.html">UGPS 환경관리</a>, <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>).</p>
+<h4 id="_4">복합사이클의 전력 전환 과정</h4>
+<p>발전소 내부의 에너지 전환은 두 단계로 진행된다. 첫 단계에서는 선택된 LNG 또는 LPG가 두 대의 SGT6-9000HL 가스터빈 연소기로 들어가 연소하고, 팽창하는 고온·고압 가스가 터빈 축과 발전기를 돌려 전기를 만든다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>). 두 번째 단계에서는 가스터빈별 HRSG가 배기가스의 열을 회수해 증기를 만들고, 두 계통에서 만들어진 증기가 SST-5000 증기터빈을 구동해 추가 전기를 생산한다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>).</p>
+<p>이 과정에서 LNG와 LPG는 같은 듀얼연료 가스터빈을 사용하지만, 회사가 제시한 발전단 정격은 LNG 1,212MW와 LPG 1,171MW로 41MW 차이가 난다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/company-outline.html">UGPS 회사개요</a>). 따라서 연료 전환은 연료비와 공급안정성뿐 아니라 선택한 연료가 낼 수 있는 최대출력의 차이도 동반한다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/company-outline.html">UGPS 회사개요</a>, <a target="_blank" rel="noopener" href="https://esg.skgas.co.kr/assets/images/pdf/SKgas_2024_Sustainability_Report_kr.pdf">SK가스 지속가능경영보고서</a>). Siemens는 SGT6-9000HL이 빠른 냉간기동과 열간재기동 능력을 갖췄다고 설명하지만, UGPS 자체의 실제 기동시간과 최소안정출력은 공개자료에서 확인되지 않는다(<a target="_blank" rel="noopener" href="https://www.siemens-energy.com/global/en/home/products-services/product/sgt6-9000hl-heavy-duty-gas-turbine.html">Siemens Energy 제품자료</a>, <a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>). ⚠️</p>
+<h4 id="kpx">KPX 입찰·급전·계량·정산 인터페이스</h4>
+<p>UGPS가 내부에서 만든 총전력 전부가 곧바로 판매량이 되는 것은 아니다. 전력시장 거래량은 발전소가 자체 소비한 전력과 주변압기 손실 등을 제외한 송전단 발전량을 기초로 확정되며, UGPS는 이렇게 생산된 전기를 KPX를 통해 판매한다(<a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0045&amp;list_no=72149&amp;seq=2">KPX 전력시장 자료</a>, <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). 한국의 전기사업법도 발전사업을 전기를 생산해 전력시장을 통해 전기판매사업자에게 공급하는 사업으로 정의한다(<a target="_blank" rel="noopener" href="https://law.go.kr/lsLawLinkInfo.do?chrClsCd=010202&amp;lsJoLnkSeq=900315851">국가법령정보센터 전기사업법</a>).</p>
+<p>운전일 전후의 시장 인터페이스는 ‘공급가능용량 입찰 → KPX 발전계획과 급전 → 실제 발전 → 계량과 조정 → 정산’의 순서로 볼 수 있다. 발전사업자가 제출하는 초기입찰량은 시간대별로 실제 공급할 수 있다고 제시한 공급가능용량이며, KPX는 고장정지·급전지시 불응·지연 등을 반영해 조정입찰량을 다시 산정할 수 있다(<a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0045&amp;list_no=72149&amp;seq=2">KPX 전력시장 자료</a>). 중앙급전발전기가 하루전 입찰서를 제출하지 않은 경우에는 가장 최근의 유효 입찰서에서 같은 시간대 공급가능용량 값이 적용된다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxsrv/law/joHistoryContent.do?DATE_END=20231101&amp;DATE_START=20210501&amp;SEQ=2&amp;SEQ_CONTENTS=20180">KPX 시장운영규칙</a>). 이는 UGPS가 원하는 만큼 임의로 발전·판매하는 구조가 아니라, 발전기가 낼 수 있는 용량을 시장에 제시하고 KPX의 계획과 급전지시에 맞춰 실물 출력을 내는 구조라는 뜻이다(<a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0045&amp;list_no=72149&amp;seq=2">KPX 전력시장 자료</a>).</p>
+<p>발전 후에는 계량된 송전단 발전량이 급전 불응이나 지연 등의 조정을 거쳐 최종 거래량으로 확정된다(<a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0045&amp;list_no=72149&amp;seq=2">KPX 전력시장 자료</a>). SMP는 전력량에 대해 거래시간대별로 적용되는 전력시장가격이며, KPX의 월별 정산단가 산식은 각 거래시간의 발전전력량에 해당 시간 SMP를 곱해 합산한 월 정산금을 월 발전량으로 나누는 방식이다(<a target="_blank" rel="noopener" href="https://epsis.kpx.or.kr/epsisnew/selectEkmaSmpSmpChart.do?menuId=040201">KPX EPSIS</a>, <a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76980&amp;seq=4">KPX 2026년 시장규칙</a>). 따라서 UGPS의 실제 전력량 매출은 명목용량 하나로 정해지는 것이 아니라, 시간대별 공급가능용량·KPX 급전·송전단 계량량·시간대별 SMP가 결합되어 형성된다(<a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0045&amp;list_no=72149&amp;seq=2">KPX 전력시장 자료</a>, <a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76980&amp;seq=4">KPX 2026년 시장규칙</a>).</p>
+<p>계통 연결 측면에서 UGPS는 2023년 8월 345kV 최초수전을 완료했고, 한국전력과 체결한 송전용전기설비 이용계약의 이용개시일은 2023년 8월 17일이며 계약은 같은 조건으로 자동연장된다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/company-history.html">UGPS 연혁</a>, <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). 이후 2024년 5월 가스터빈 최초점화를 거쳐 2024년 12월 상업운전을 시작했다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/company-history.html">UGPS 연혁</a>).</p>
+<h4 id="omltsa">O&amp;M·LTSA와 가용성</h4>
+<p>UGPS의 핵심 가스터빈에는 Siemens Energy 계열사와 체결한 장기유지보수계약(LTSA)이 적용되며, 계약기간은 EPC 계약 시점부터 26년이다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). LTSA는 장기간에 걸친 가스터빈 정비·부품·기술지원 체계의 계약 기반이지만, 공개 사업보고서는 가용률 보증치·열효율 보증치·대정비 주기·지체상금·연간 비용을 제시하지 않는다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). SK가스·UGPS·한전 전력연구원은 LNG·LPG 듀얼연소기 운영 최적화, 시운전과 안정운영, 향후 수소혼소 실증을 위한 기술협력도 체결했으며, 이는 신규 듀얼연료 설비의 연소·제어 안정화를 보완하는 별도 기술지원 축이다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/customer-news-detail.asp?page=1&amp;seq=81">UGPS 기술협력 보도자료</a>).</p>
+<p>정비는 안정운전을 위해 필요하지만, 정비기간에는 공급가능용량과 실제 발전량이 낮아질 수 있다. 실제로 하나증권은 2025년 4분기 UGPS의 유지보수로 가동일수가 줄어 발전매출이 감소했다고 분석했다(<a target="_blank" rel="noopener" href="https://www.hanaw.com/main/research/research/download.cmd?attachFileSeq=1&amp;bbsCd=2224&amp;bbsId=&amp;bbsSeq=1285994&amp;dbType=">하나증권 분석</a>). 이 사례는 설비용량이 그대로 유지되더라도 정비일수가 늘면 KPX에 입찰할 수 있는 공급가능용량과 송전단 판매전력량이 줄어 매출에 직접 연결될 수 있음을 보여준다(<a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0045&amp;list_no=72149&amp;seq=2">KPX 전력시장 자료</a>, <a target="_blank" rel="noopener" href="https://www.hanaw.com/main/research/research/download.cmd?attachFileSeq=1&amp;bbsCd=2224&amp;bbsId=&amp;bbsSeq=1285994&amp;dbType=">하나증권 분석</a>).</p>
+<p>그러나 UGPS의 월별 이용률·가동률·등가고장정지율·실제 열소비율·가스터빈별 가용률은 본 노드가 확인한 공식 설비·사업보고서 자료에는 제시되지 않는다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>, <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). UGPS 경영진이 국내 다른 발전소보다 효율이 2~3% 높다고 설명했다는 보도가 있지만, 이를 검증할 실제 열효율 또는 열소비율 수치는 해당 보도와 공식 설비 페이지에 제시되지 않았다(<a target="_blank" rel="noopener" href="https://www.mt.co.kr/amp/industry/2025/03/27/2025032710493169287">머니투데이 보도</a>, <a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>). ⚠️ 그러므로 현재 공개근거만으로는 ‘최신 고효율 설비’라는 방향성은 파악할 수 있어도, 정상화 가동률과 MWh당 실제 연료소비량을 수치로 확정할 수 없다(<a target="_blank" rel="noopener" href="https://www.mt.co.kr/amp/industry/2025/03/27/2025032710493169287">머니투데이 보도</a>, <a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>). ⚠️</p>
+<h4 id="_5">운전 루프 요약</h4>
+<p>UGPS의 코어 운전 루프는 다음처럼 요약된다. 첫째, SK Gas International의 장기계약 LNG 또는 SK가스가 도입한 LPG 중 운전에 투입할 연료를 정하고, LNG는 KET의 하역·저장·기화·송출 서비스와 20년 배관계약을 통해, LPG는 울산기지 연결 배관을 통해 발전소로 보낸다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>, <a target="_blank" rel="noopener" href="https://www.asiae.co.kr/article/2025032711191304386">아시아경제 현장보도</a>). ⚠️ 둘째, 두 대의 듀얼연료 가스터빈이 1차 전력을 만들고, 두 HRSG와 한 대의 증기터빈이 배기열을 회수해 2차 전력을 만든다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>). 셋째, UGPS가 시간대별 공급가능용량을 입찰하고 KPX 급전지시에 맞춰 발전한 뒤, 소내전력과 변압기 손실을 뺀 송전단 발전량을 계량·조정하여 전력거래량을 확정한다(<a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0045&amp;list_no=72149&amp;seq=2">KPX 전력시장 자료</a>). 넷째, 확정된 시간대별 발전전력량은 해당 시간 SMP와 결합되어 정산되며, 정비·고장·급전지연은 공급가능용량과 판매전력량을 낮출 수 있다(<a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76980&amp;seq=4">KPX 2026년 시장규칙</a>, <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0045&amp;list_no=72149&amp;seq=2">KPX 전력시장 자료</a>, <a target="_blank" rel="noopener" href="https://www.hanaw.com/main/research/research/download.cmd?attachFileSeq=1&amp;bbsCd=2224&amp;bbsId=&amp;bbsSeq=1285994&amp;dbType=">하나증권 분석</a>).</p>
+<p><strong>쟁점:</strong> 설비용량과 배관 길이는 출처별 기준이 일치하지 않는다. UGPS의 현행 공식 페이지는 LNG 1,212MW·LPG 1,171MW와 증기터빈 392MW를 제시하지만, 정부 건설현황 자료는 가스터빈 413MW×2와 증기터빈 410MW×1을 제시하고 EPC 수행사는 총 1,226MW를 제시한다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/company-outline.html">UGPS 회사개요</a>, <a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>, <a target="_blank" rel="noopener" href="https://new.kpx.or.kr/boardDownload.es?bid=0040&amp;list_no=68184&amp;seq=1">KPX 발전소 건설현황</a>, <a target="_blank" rel="noopener" href="https://skecoenergysolution.com/kor/experience/list.php?code=experience&amp;idx=49&amp;m=v&amp;pNo=1&amp;spart=1">SK에코엔지니어링 프로젝트</a>). 또한 KET와 UGPS의 거리는 SK증권 자료에서 약 5km, 현장 보도에서 LNG 배관 약 7km로 제시되어 직선거리·실제 배관연장·공사단계 기준 중 무엇이 다른지 확인이 필요하다(<a target="_blank" rel="noopener" href="https://www.sks.co.kr/data1/research/qna_file/20240701102520828_0_ko.pdf">SK증권 자료</a>, <a target="_blank" rel="noopener" href="https://www.asiae.co.kr/article/2025032711191304386">아시아경제 현장보도</a>). ⚠️ 더 중요한 경제적 쟁점은 LNG 장기계약의 의무인수 조건이 공개되지 않아, LPG 전환권이 실제로 어느 시간대에 얼마나 자유롭게 행사될 수 있는지 확정하기 어렵다는 점이다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>, <a target="_blank" rel="noopener" href="https://esg.skgas.co.kr/assets/images/pdf/SKgas_2024_Sustainability_Report_kr.pdf">SK가스 지속가능경영보고서</a>).</p>
+<p><strong>미해결 질문:</strong> 실제 LNG↔LPG 전환시간·혼소 가능 범위·최소안정출력은 얼마인가? 월별 이용률·가동률·열소비율·비계획정지율과 가스터빈별 가용률은 얼마인가? LNG 장기계약의 연간 물량·take-or-pay·가격공식과 LPG 공급계약 조건은 무엇인가? Siemens LTSA의 성능·가용률 보증과 대정비 주기·연간 비용은 무엇인가? KPX 비용평가에 등록된 연료별 열량단가·기동비와 실제 급전제약 내역은 무엇인가?</p>
+<h3 id="1-ugps_2">1 UGPS는 구체적으로 어떻게 운전되는가</h3>
+<p>UGPS의 운전 메커니즘은 LNG 또는 LPG를 발전소까지 조달·수송한 뒤, 두 대의 가스터빈에서 먼저 전기를 만들고 그 배기가스의 열로 증기터빈을 다시 돌리는 복합화력 방식이며, 최종 산출물은 전력거래소(KPX)의 급전과 정산 절차를 거쳐 판매되는 전력이다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>, <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). 이 구조의 핵심은 단순히 발전소 한 곳의 효율만이 아니라, 연료 선택권·터미널과 배관의 가용성·발전기 공급가능용량·KPX 급전·정비일정이 하나의 연속된 운전 고리를 이룬다는 점이다(<a target="_blank" rel="noopener" href="https://esg.skgas.co.kr/assets/images/pdf/SKgas_2024_Sustainability_Report_kr.pdf">SK가스 지속가능경영보고서</a>, <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0045&amp;list_no=72149&amp;seq=2">KPX 전력시장 자료</a>, <a target="_blank" rel="noopener" href="https://www.hanaw.com/main/research/research/download.cmd?attachFileSeq=1&amp;bbsCd=2224&amp;bbsId=&amp;bbsSeq=1285994&amp;dbType=">하나증권 분석</a>).</p>
+<h4 id="_6">발전소와 듀얼연료 구성</h4>
+<p>UGPS가 현재 공식적으로 제시하는 발전단 설비용량은 LNG 운전 시 1,212MW, LPG 운전 시 1,171MW로, 같은 발전소라도 투입 연료에 따라 정격출력이 다르다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/company-outline.html">UGPS 회사개요</a>). 주기기는 Siemens SGT6-9000HL 가스터빈 410MW 두 대, 각 가스터빈에 대응하는 NEM 수평형 배열회수보일러(HRSG) 두 대, SST-5000 증기터빈 392MW 한 대이며, 전체는 하나의 2×2×1 블록으로 구성된다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>). 따라서 운전 단위는 ‘가스터빈 두 대가 각각 독립적으로 끝나는 발전소’가 아니라, 두 가스터빈의 배기가스가 각 HRSG에서 증기로 전환되고 그 증기가 공통 증기터빈 한 대에 연결되는 단일 복합발전 블록으로 이해해야 한다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>).</p>
+<p>UGPS 가스터빈의 연소기는 LNG와 LPG를 모두 사용할 수 있고, 연료가 연소하면서 만든 고온·고압 가스가 터빈 축을 회전시켜 1차 전력을 생산한다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>). 이어 각 가스터빈에서 나온 고온 배기가스가 HRSG의 물을 가열해 고온·고압 증기를 만들고, 이 증기가 증기터빈을 회전시켜 2차 전력을 추가로 생산한다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>). 즉, 연료를 한 번 태운 뒤 가스터빈에서 전기를 만들고 버려질 수 있는 배기열을 증기터빈에서 다시 전력으로 회수하는 것이 UGPS의 물리적 발전 원리다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>).</p>
+<p>이 단일 블록 구성은 공통 증기터빈과 그 주변 설비의 상태가 전체 출력에 영향을 줄 수 있음을 뜻하며, 실제 판매가능 전력은 모든 주기기가 기술적으로 낼 수 있는 명목용량과 항상 같지는 않다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>, <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0045&amp;list_no=72149&amp;seq=2">KPX 전력시장 자료</a>). 냉각탑에는 하루 약 2만3,000톤의 용수가 사용되므로, 냉각계통 역시 증기터빈을 포함한 복합발전 운전의 물리적 보조설비다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>). 또한 UGPS는 SOx 0.1ppm, NOx 3.8ppm, 먼지 4mg/㎥의 자체 대기배출 운영기준을 제시하고 있어 연료 선택과 출력 운전은 이 환경조건을 충족하는 범위에서 이루어져야 한다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/environmental-standards.html">UGPS 환경관리</a>).</p>
+<h4 id="ket_1">연료 조달과 KET·배관 물류</h4>
+<p>LNG와 LPG는 공급 주체와 물류경로가 다르다. LNG 직도입 주체는 SK Gas International이고 LPG 도입 주체는 SK가스이며, UGPS는 SK Gas International과 2024년 7월 1일 최대 15년의 LNG 장기구매계약을 체결했다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). 이 계약구조는 UGPS가 발전 직전에 현물시장에서만 연료를 사는 사업이라기보다, 장기 LNG 조달을 기본축으로 두면서 SK가스의 LPG 조달망을 대체축으로 활용하는 구조임을 보여준다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>, <a target="_blank" rel="noopener" href="https://esg.skgas.co.kr/assets/images/pdf/SKgas_2024_Sustainability_Report_kr.pdf">SK가스 지속가능경영보고서</a>).</p>
+<p>수입된 LNG의 물리적 관문은 코리아에너지터미널(KET)이다. UGPS의 KET 터미널이용계약은 LNG의 하역·저장·기화·송출을 포함하며, 상업운전일인 2024년 12월 1일부터 20년간 적용된다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). 신용평가 자료가 제시한 UGPS용 예약 LNG 저장용량은 19만㎘이고, KET는 SK가스와 저장용량 100%에 대해 20년 시설사용계약을 체결했다(<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20240111-7.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 KET 자료</a>). KET의 공식 서비스 범위도 LNG 입하·저장·기화송출로 규정돼 있으므로, 선박에서 내린 극저온 LNG는 탱크에 저장됐다가 기화와 송출을 거쳐 발전용 기체연료가 된다(<a target="_blank" rel="noopener" href="https://www.ket.co.kr/business/info/index.jsp">KET 사업안내</a>). 현장 보도에 따르면 KET는 해수를 열원으로 극저온 LNG를 천연가스로 기화한 뒤 배관으로 수요처에 보내며, UGPS와 KET를 잇는 LNG 배관은 약 7km로 소개됐다(<a target="_blank" rel="noopener" href="https://www.asiae.co.kr/article/2025032711191304386">아시아경제 현장보도</a>). ⚠️</p>
+<p>KET에서 발전소까지의 마지막 연결에는 별도 장기 배관계약이 걸려 있다. UGPS와 KD에코허브가 체결한 LNG 배관시설 이용계약은 2024년 8월 15일부터 20년간 적용된다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). LPG는 SK가스 울산기지에서 UGPS로 들어오며, 현장 보도는 두 시설이 약 3km의 LPG 배관으로 연결돼 있다고 설명한다(<a target="_blank" rel="noopener" href="https://www.asiae.co.kr/article/2025032711191304386">아시아경제 현장보도</a>). ⚠️ 이로써 LNG선·KET·LNG 배관이라는 주 경로에 문제가 생기거나 LNG 가격이 상승할 때, 울산 LPG 저장기지·LPG 배관이라는 별도 경로를 이용할 수 있는 물리적 이중화가 형성된다(<a target="_blank" rel="noopener" href="https://esg.skgas.co.kr/assets/images/pdf/SKgas_2024_Sustainability_Report_kr.pdf">SK가스 지속가능경영보고서</a>, <a target="_blank" rel="noopener" href="https://www.asiae.co.kr/article/2025032711191304386">아시아경제 현장보도</a>). ⚠️</p>
+<p>회사가 공식적으로 설명하는 연료 선택권의 가치는 LNG 수급이 불안하거나 가격이 상승할 때 LPG로 대체할 수 있다는 데 있다(<a target="_blank" rel="noopener" href="https://esg.skgas.co.kr/assets/images/pdf/SKgas_2024_Sustainability_Report_kr.pdf">SK가스 지속가능경영보고서</a>). 그러나 공개 사업보고서는 LNG 장기구매계약의 기간만 제시할 뿐 연간 계약물량·의무인수 조건·가격공식을 제시하지 않고, 회사 자료 역시 실제 시간별 LNG↔LPG 전환 알고리즘이나 전환시간·혼소범위를 제시하지 않는다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>, <a target="_blank" rel="noopener" href="https://esg.skgas.co.kr/assets/images/pdf/SKgas_2024_Sustainability_Report_kr.pdf">SK가스 지속가능경영보고서</a>). 따라서 UGPS의 연료 선택은 ‘매 순간 현물가격이 더 싼 연료를 즉시 고르는 것’으로 단정하기보다, 장기계약 의무·재고와 배관 가용성·연료별 정격출력·환경기준을 함께 충족시키는 운전 의사결정으로 보는 편이 근거에 부합한다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/company-outline.html">UGPS 회사개요</a>, <a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/environmental-standards.html">UGPS 환경관리</a>, <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>).</p>
+<h4 id="_7">복합사이클의 전력 전환 과정</h4>
+<p>발전소 내부의 에너지 전환은 두 단계로 진행된다. 첫 단계에서는 선택된 LNG 또는 LPG가 두 대의 SGT6-9000HL 가스터빈 연소기로 들어가 연소하고, 팽창하는 고온·고압 가스가 터빈 축과 발전기를 돌려 전기를 만든다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>). 두 번째 단계에서는 가스터빈별 HRSG가 배기가스의 열을 회수해 증기를 만들고, 두 계통에서 만들어진 증기가 SST-5000 증기터빈을 구동해 추가 전기를 생산한다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>).</p>
+<p>이 과정에서 LNG와 LPG는 같은 듀얼연료 가스터빈을 사용하지만, 회사가 제시한 발전단 정격은 LNG 1,212MW와 LPG 1,171MW로 41MW 차이가 난다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/company-outline.html">UGPS 회사개요</a>). 따라서 연료 전환은 연료비와 공급안정성뿐 아니라 선택한 연료가 낼 수 있는 최대출력의 차이도 동반한다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/company-outline.html">UGPS 회사개요</a>, <a target="_blank" rel="noopener" href="https://esg.skgas.co.kr/assets/images/pdf/SKgas_2024_Sustainability_Report_kr.pdf">SK가스 지속가능경영보고서</a>). Siemens는 SGT6-9000HL이 빠른 냉간기동과 열간재기동 능력을 갖췄다고 설명하지만, UGPS 자체의 실제 기동시간과 최소안정출력은 공개자료에서 확인되지 않는다(<a target="_blank" rel="noopener" href="https://www.siemens-energy.com/global/en/home/products-services/product/sgt6-9000hl-heavy-duty-gas-turbine.html">Siemens Energy 제품자료</a>, <a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>). ⚠️</p>
+<h4 id="kpx_1">KPX 입찰·급전·계량·정산 인터페이스</h4>
+<p>UGPS가 내부에서 만든 총전력 전부가 곧바로 판매량이 되는 것은 아니다. 전력시장 거래량은 발전소가 자체 소비한 전력과 주변압기 손실 등을 제외한 송전단 발전량을 기초로 확정되며, UGPS는 이렇게 생산된 전기를 KPX를 통해 판매한다(<a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0045&amp;list_no=72149&amp;seq=2">KPX 전력시장 자료</a>, <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). 한국의 전기사업법도 발전사업을 전기를 생산해 전력시장을 통해 전기판매사업자에게 공급하는 사업으로 정의한다(<a target="_blank" rel="noopener" href="https://law.go.kr/lsLawLinkInfo.do?chrClsCd=010202&amp;lsJoLnkSeq=900315851">국가법령정보센터 전기사업법</a>).</p>
+<p>운전일 전후의 시장 인터페이스는 ‘공급가능용량 입찰 → KPX 발전계획과 급전 → 실제 발전 → 계량과 조정 → 정산’의 순서로 볼 수 있다. 발전사업자가 제출하는 초기입찰량은 시간대별로 실제 공급할 수 있다고 제시한 공급가능용량이며, KPX는 고장정지·급전지시 불응·지연 등을 반영해 조정입찰량을 다시 산정할 수 있다(<a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0045&amp;list_no=72149&amp;seq=2">KPX 전력시장 자료</a>). 중앙급전발전기가 하루전 입찰서를 제출하지 않은 경우에는 가장 최근의 유효 입찰서에서 같은 시간대 공급가능용량 값이 적용된다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxsrv/law/joHistoryContent.do?DATE_END=20231101&amp;DATE_START=20210501&amp;SEQ=2&amp;SEQ_CONTENTS=20180">KPX 시장운영규칙</a>). 이는 UGPS가 원하는 만큼 임의로 발전·판매하는 구조가 아니라, 발전기가 낼 수 있는 용량을 시장에 제시하고 KPX의 계획과 급전지시에 맞춰 실물 출력을 내는 구조라는 뜻이다(<a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0045&amp;list_no=72149&amp;seq=2">KPX 전력시장 자료</a>).</p>
+<p>발전 후에는 계량된 송전단 발전량이 급전 불응이나 지연 등의 조정을 거쳐 최종 거래량으로 확정된다(<a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0045&amp;list_no=72149&amp;seq=2">KPX 전력시장 자료</a>). SMP는 전력량에 대해 거래시간대별로 적용되는 전력시장가격이며, KPX의 월별 정산단가 산식은 각 거래시간의 발전전력량에 해당 시간 SMP를 곱해 합산한 월 정산금을 월 발전량으로 나누는 방식이다(<a target="_blank" rel="noopener" href="https://epsis.kpx.or.kr/epsisnew/selectEkmaSmpSmpChart.do?menuId=040201">KPX EPSIS</a>, <a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76980&amp;seq=4">KPX 2026년 시장규칙</a>). 따라서 UGPS의 실제 전력량 매출은 명목용량 하나로 정해지는 것이 아니라, 시간대별 공급가능용량·KPX 급전·송전단 계량량·시간대별 SMP가 결합되어 형성된다(<a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0045&amp;list_no=72149&amp;seq=2">KPX 전력시장 자료</a>, <a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76980&amp;seq=4">KPX 2026년 시장규칙</a>).</p>
+<p>계통 연결 측면에서 UGPS는 2023년 8월 345kV 최초수전을 완료했고, 한국전력과 체결한 송전용전기설비 이용계약의 이용개시일은 2023년 8월 17일이며 계약은 같은 조건으로 자동연장된다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/company-history.html">UGPS 연혁</a>, <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). 이후 2024년 5월 가스터빈 최초점화를 거쳐 2024년 12월 상업운전을 시작했다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/company-history.html">UGPS 연혁</a>).</p>
+<h4 id="omltsa_1">O&amp;M·LTSA와 가용성</h4>
+<p>UGPS의 핵심 가스터빈에는 Siemens Energy 계열사와 체결한 장기유지보수계약(LTSA)이 적용되며, 계약기간은 EPC 계약 시점부터 26년이다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). LTSA는 장기간에 걸친 가스터빈 정비·부품·기술지원 체계의 계약 기반이지만, 공개 사업보고서는 가용률 보증치·열효율 보증치·대정비 주기·지체상금·연간 비용을 제시하지 않는다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). SK가스·UGPS·한전 전력연구원은 LNG·LPG 듀얼연소기 운영 최적화, 시운전과 안정운영, 향후 수소혼소 실증을 위한 기술협력도 체결했으며, 이는 신규 듀얼연료 설비의 연소·제어 안정화를 보완하는 별도 기술지원 축이다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/customer-news-detail.asp?page=1&amp;seq=81">UGPS 기술협력 보도자료</a>).</p>
+<p>정비는 안정운전을 위해 필요하지만, 정비기간에는 공급가능용량과 실제 발전량이 낮아질 수 있다. 실제로 하나증권은 2025년 4분기 UGPS의 유지보수로 가동일수가 줄어 발전매출이 감소했다고 분석했다(<a target="_blank" rel="noopener" href="https://www.hanaw.com/main/research/research/download.cmd?attachFileSeq=1&amp;bbsCd=2224&amp;bbsId=&amp;bbsSeq=1285994&amp;dbType=">하나증권 분석</a>). 이 사례는 설비용량이 그대로 유지되더라도 정비일수가 늘면 KPX에 입찰할 수 있는 공급가능용량과 송전단 판매전력량이 줄어 매출에 직접 연결될 수 있음을 보여준다(<a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0045&amp;list_no=72149&amp;seq=2">KPX 전력시장 자료</a>, <a target="_blank" rel="noopener" href="https://www.hanaw.com/main/research/research/download.cmd?attachFileSeq=1&amp;bbsCd=2224&amp;bbsId=&amp;bbsSeq=1285994&amp;dbType=">하나증권 분석</a>).</p>
+<p>그러나 UGPS의 월별 이용률·가동률·등가고장정지율·실제 열소비율·가스터빈별 가용률은 본 노드가 확인한 공식 설비·사업보고서 자료에는 제시되지 않는다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>, <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). UGPS 경영진이 국내 다른 발전소보다 효율이 2~3% 높다고 설명했다는 보도가 있지만, 이를 검증할 실제 열효율 또는 열소비율 수치는 해당 보도와 공식 설비 페이지에 제시되지 않았다(<a target="_blank" rel="noopener" href="https://www.mt.co.kr/amp/industry/2025/03/27/2025032710493169287">머니투데이 보도</a>, <a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>). ⚠️ 그러므로 현재 공개근거만으로는 ‘최신 고효율 설비’라는 방향성은 파악할 수 있어도, 정상화 가동률과 MWh당 실제 연료소비량을 수치로 확정할 수 없다(<a target="_blank" rel="noopener" href="https://www.mt.co.kr/amp/industry/2025/03/27/2025032710493169287">머니투데이 보도</a>, <a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>). ⚠️</p>
+<h4 id="_8">운전 루프 요약</h4>
+<p>UGPS의 코어 운전 루프는 다음처럼 요약된다. 첫째, SK Gas International의 장기계약 LNG 또는 SK가스가 도입한 LPG 중 운전에 투입할 연료를 정하고, LNG는 KET의 하역·저장·기화·송출 서비스와 20년 배관계약을 통해, LPG는 울산기지 연결 배관을 통해 발전소로 보낸다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>, <a target="_blank" rel="noopener" href="https://www.asiae.co.kr/article/2025032711191304386">아시아경제 현장보도</a>). ⚠️ 둘째, 두 대의 듀얼연료 가스터빈이 1차 전력을 만들고, 두 HRSG와 한 대의 증기터빈이 배기열을 회수해 2차 전력을 만든다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>). 셋째, UGPS가 시간대별 공급가능용량을 입찰하고 KPX 급전지시에 맞춰 발전한 뒤, 소내전력과 변압기 손실을 뺀 송전단 발전량을 계량·조정하여 전력거래량을 확정한다(<a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0045&amp;list_no=72149&amp;seq=2">KPX 전력시장 자료</a>). 넷째, 확정된 시간대별 발전전력량은 해당 시간 SMP와 결합되어 정산되며, 정비·고장·급전지연은 공급가능용량과 판매전력량을 낮출 수 있다(<a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76980&amp;seq=4">KPX 2026년 시장규칙</a>, <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0045&amp;list_no=72149&amp;seq=2">KPX 전력시장 자료</a>, <a target="_blank" rel="noopener" href="https://www.hanaw.com/main/research/research/download.cmd?attachFileSeq=1&amp;bbsCd=2224&amp;bbsId=&amp;bbsSeq=1285994&amp;dbType=">하나증권 분석</a>).</p>
+<p><strong>쟁점:</strong> 설비용량과 배관 길이는 출처별 기준이 일치하지 않는다. UGPS의 현행 공식 페이지는 LNG 1,212MW·LPG 1,171MW와 증기터빈 392MW를 제시하지만, 정부 건설현황 자료는 가스터빈 413MW×2와 증기터빈 410MW×1을 제시하고 EPC 수행사는 총 1,226MW를 제시한다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/company-outline.html">UGPS 회사개요</a>, <a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a>, <a target="_blank" rel="noopener" href="https://new.kpx.or.kr/boardDownload.es?bid=0040&amp;list_no=68184&amp;seq=1">KPX 발전소 건설현황</a>, <a target="_blank" rel="noopener" href="https://skecoenergysolution.com/kor/experience/list.php?code=experience&amp;idx=49&amp;m=v&amp;pNo=1&amp;spart=1">SK에코엔지니어링 프로젝트</a>). 또한 KET와 UGPS의 거리는 SK증권 자료에서 약 5km, 현장 보도에서 LNG 배관 약 7km로 제시되어 직선거리·실제 배관연장·공사단계 기준 중 무엇이 다른지 확인이 필요하다(<a target="_blank" rel="noopener" href="https://www.sks.co.kr/data1/research/qna_file/20240701102520828_0_ko.pdf">SK증권 자료</a>, <a target="_blank" rel="noopener" href="https://www.asiae.co.kr/article/2025032711191304386">아시아경제 현장보도</a>). ⚠️ 더 중요한 경제적 쟁점은 LNG 장기계약의 의무인수 조건이 공개되지 않아, LPG 전환권이 실제로 어느 시간대에 얼마나 자유롭게 행사될 수 있는지 확정하기 어렵다는 점이다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>, <a target="_blank" rel="noopener" href="https://esg.skgas.co.kr/assets/images/pdf/SKgas_2024_Sustainability_Report_kr.pdf">SK가스 지속가능경영보고서</a>).</p>
+<p><strong>미해결 질문:</strong> 실제 LNG↔LPG 전환시간·혼소 가능 범위·최소안정출력은 얼마인가? 월별 이용률·가동률·열소비율·비계획정지율과 가스터빈별 가용률은 얼마인가? LNG 장기계약의 연간 물량·take-or-pay·가격공식과 LPG 공급계약 조건은 무엇인가? Siemens LTSA의 성능·가용률 보증과 대정비 주기·연간 비용은 무엇인가? KPX 비용평가에 등록된 연료별 열량단가·기동비와 실제 급전제약 내역은 무엇인가?</p>
+<h2 id="2-ugps">2. UGPS는 어떤 수익과 비용 구조로 돈을 버는가</h2>
+<p><em>전력시장 정산수익부터 연료비·탄소비·운영비·금융비용과 배당가능 현금까지 프로젝트 단위의 손익 및 현금흐름 엔진을 해부한다.</em></p>
+<h3 id="2-ugps_1">2 UGPS는 어떤 수익과 비용 구조로 돈을 버는가</h3>
+<h4 id="ppa">핵심: 고정 PPA가 아니라, 급전받아 발전한 전력과 ‘공급할 준비가 된 용량’을 함께 판다</h4>
+<p>UGPS의 수익모델은 장기 전력판매계약으로 정해진 가격을 받는 방식이 아니라, 생산 전력을 한국전력거래소(KPX)가 운영하는 전력시장에 판매하는 방식이다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). 회사 공시에도 전력은 KPX를 통해 판매되며 별도의 수주잔고는 없다고 명시돼 있다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>).</p>
+<p>거래 전일 UGPS가 시간대별 공급가능용량을 입찰하면, KPX는 전력수요와 계통제약, 사전에 평가한 발전기별 변동비를 토대로 하루전발전계획과 계통한계가격(SMP)을 산출한다(<a target="_blank" rel="noopener" href="https://kpx.or.kr/menu.es?mid=a10401030000">KPX 전력거래 절차</a>). UGPS는 KPX가 정한 변동비 순위에 따라 급전지시를 받을 때 전력을 생산하고, 생산된 전력은 즉시 시장에 판매된다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2025/08/13/001101/20250813003021/11012.htm">SK가스 반기보고서</a>). 육지 SMP는 가격결정 자격이 있는 발전기의 유효발전가격 중 가장 높은 값이며, 발전가격에는 증분가격·무부하가격·기동가격이 포함된다(<a target="_blank" rel="noopener" href="https://www.kpx.or.kr/board.es?act=view&amp;bid=0048&amp;list_no=71599&amp;mid=a10504030000&amp;nPage=1&amp;tag=">KPX 가격결정발전계획 설명자료</a>).</p>
+<p>따라서 UGPS의 첫 번째 수익은 실제 발전량에 시장가격을 적용한 <strong>전력량정산금</strong>이다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>). 시장규칙상 일반발전기의 시간대별 정산식은 <code>MEP(i,t) = MP(i,t) × Min(MGO(i,t), RA(i,t)+ε) × 1,000</code>으로, 시장가격 <code>MP</code>에 계량발전량과 재선언 공급가능용량 중 작은 값을 곱한다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>). 이 구조에서는 단순히 발전기를 돌린 양뿐 아니라 사전에 신고하고 다시 선언한 공급가능용량이 정산량의 상한으로 작동한다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>).</p>
+<p>두 번째 수익은 실제 발전량과 별도로 공급능력에 지급되는 <strong>용량정산금(CP)</strong>이다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>). 복합발전기의 시간대별 용량정산금은 <code>TPCP(i,t) = Min(TA(i,t), RA(i,t), Max(MGO(i,t), FCA(i,t))) × (HCF(i,t)+β) × 1,000</code>이고, 여기서 <code>HCF = RCP × 지역계수 × 시간대계수 × 성과계수</code>다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>). 즉 CP는 발전량과 완전히 무관한 정액수익이 아니라 온도보정 공급가능용량, 재선언용량, 실제 발전량·연료가용량, 지역·시간대·성과계수에 의해 달라진다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>). 2025년 7월 1일부터 2024년 이후 육지발전기에 적용된 기준용량가격(RCP)은 13.71원/kW-h였고, 2026년 7월 1일부터 2025년 이후 발전기에 적용되는 값은 13.60원/kWh다(<a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0080&amp;list_no=75433&amp;seq=1">KPX 2025/26년 기준용량가격</a>; <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0080&amp;list_no=77709&amp;seq=2">KPX 2026/27년 기준용량가격</a>).</p>
+<p>세 번째는 <strong>보조서비스와 부가정산</strong>이다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>). 2차주파수제어서비스 정산금은 서비스 공급량에 제어가용률 가중치, 제어성과 가중치와 정산단가를 곱해 계산된다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>). KPX는 전력계통 운영 보조서비스의 월별 정산금 총액을 별도로 공표하지만, 공개된 노드 근거만으로는 UGPS가 실제 제공한 서비스의 종류와 개별 수령액을 확인할 수 없다(<a target="_blank" rel="noopener" href="https://www.kpx.or.kr/board.es?act=view&amp;bid=0079&amp;list_no=76717&amp;mid=a10102090000&amp;nPage=1&amp;tag=">KPX 보조서비스 정산금 공표</a>). 또한 계통급전으로 시장가격만 받아서는 발전기의 변동비를 회수하지 못하는 경우, 시장규칙은 전력량정산금과 변동비의 차액을 보전하도록 규정한다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>). 이는 손실을 일부 완충하지만, 모든 연료비·탄소비·정비손실을 보장하는 고정수익 계약이라는 뜻은 아니다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>).</p>
+<h4 id="mwh">매출에서 이익으로: MWh당 스프레드와 고정비 흡수</h4>
+<p>UGPS의 단기 발전 의사결정을 보는 가장 간결한 틀은 ‘한 단위의 전력을 더 생산할 때 받는 수익’에서 ‘그 전력을 만드는 데 추가로 드는 비용’을 빼는 것이다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>). 전력량 매출은 SMP를 포함한 시장가격과 정산대상 발전량에 좌우되고, 용량·보조서비스·부가정산은 별도 층으로 더해진다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>).</p>
+<p>분석용 MWh당 브리지는 다음과 같이 표현할 수 있다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>). 아래 식은 UGPS가 공시한 공식 KPI나 회사 정산식이 아니라, 시장정산 규칙과 공개 손익을 연결하기 위한 분석상 근사식이다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>; <a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20260624-41.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 UGPS 신용평가</a>).</p>
+<blockquote>
+<p><strong>전력량 매출/MWh</strong>
++ <strong>용량·보조서비스·부가정산의 MWh 환산액</strong>
+− <strong>연료비/MWh</strong>
+− <strong>배출권비용/MWh</strong>
+− <strong>변동 O&amp;M/MWh</strong>
+= <strong>공헌이익/MWh</strong></p>
+<p><strong>공헌이익 총액</strong>
+− <strong>고정 O&amp;M·인건비·장기정비·보험·인프라 이용료</strong>
+= <strong>EBITDA에 가까운 영업현금창출력</strong></p>
+<p><strong>EBITDA</strong>
+− <strong>현금세금·운전자본 증가·경상 CAPEX 등 현금조정</strong>
+≈ <strong>CFADS(프로젝트 채무상환 전 현금흐름)</strong>
+− <strong>PF·회사채 이자 및 원금상환·제한계정 적립</strong>
+= <strong>배당가능현금의 분석상 잔여치</strong></p>
+</blockquote>
+<p>이 브리지의 가장 큰 변동항은 연료비이며, 분석상 <code>연료비/MWh = 열소비율(GJ/MWh) × 연료의 원/GJ + 기동·무부하 연료비</code>로 볼 수 있다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). UGPS의 2025년 공시 원재료 단가는 LNG 13,390원/GJ, LPG 876,016원/톤이었지만, 서로 다른 단위를 열량 기준으로 환산하지 않으면 두 가격을 직접 비교할 수 없다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). 2025년 1분기에는 전력량요금 114원/kWh, LNG 12,341원/GJ, LPG 1,121,090원/톤이 공시돼 전력 판매단가와 두 연료 가격이 시기별로 함께 움직이지 않을 수 있음을 보여준다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2025/05/15/001110/20250515002583/11013.htm">SK가스 분기보고서</a>).</p>
+<p>연료비 다음에는 배출권비용과 유지보수비가 붙는다(<a target="_blank" rel="noopener" href="https://www.me.go.kr/home/web/board/read.do%3Bjsessionid%3DsLv1-ngBDvi1wOuMPxYIkgrnM5rQ6nrDLfqb1CXp.mehome1?boardCategoryId=&amp;boardId=1831130&amp;boardMasterId=1&amp;decorator=&amp;maxIndexPages=10&amp;maxPageItems=10&amp;menuId=286&amp;orgCd=&amp;pagerOffset=10&amp;searchKey=&amp;searchValue=">기후에너지환경부 제4차 계획기간 배출권 할당계획</a>). K-ETS 4기에서 발전부문 유상할당 비율은 2026년 15%에서 2027년 20%, 2028년 30%, 2029년 40%, 2030년 50%로 단계적으로 높아진다(<a target="_blank" rel="noopener" href="https://www.me.go.kr/home/web/board/read.do%3Bjsessionid%3DsLv1-ngBDvi1wOuMPxYIkgrnM5rQ6nrDLfqb1CXp.mehome1?boardCategoryId=&amp;boardId=1831130&amp;boardMasterId=1&amp;decorator=&amp;maxIndexPages=10&amp;maxPageItems=10&amp;menuId=286&amp;orgCd=&amp;pagerOffset=10&amp;searchKey=&amp;searchValue=">기후에너지환경부 제4차 계획기간 배출권 할당계획</a>). 다만 UGPS의 무상할당량, 실제 배출량, 배출권 구매비용과 전력시장 가격·보전정산을 통한 전가율은 공개된 노드 자료로 확인되지 않는다(<a target="_blank" rel="noopener" href="https://www.me.go.kr/home/web/board/read.do%3Bjsessionid%3DsLv1-ngBDvi1wOuMPxYIkgrnM5rQ6nrDLfqb1CXp.mehome1?boardCategoryId=&amp;boardId=1831130&amp;boardMasterId=1&amp;decorator=&amp;maxIndexPages=10&amp;maxPageItems=10&amp;menuId=286&amp;orgCd=&amp;pagerOffset=10&amp;searchKey=&amp;searchValue=">기후에너지환경부 제4차 계획기간 배출권 할당계획</a>). 가스터빈 유지보수의 경우 Siemens 계열사와 체결한 LTSA가 EPC 계약 시점부터 26년이고, 그 계약상 권리와 지위는 PF 선순위 대주에게 담보로 제공돼 있다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>).</p>
+<p>2025년 실제 숫자는 이 구조가 상당한 영업마진을 낼 수 있음을 보여준다(<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20260624-41.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 SK가스 신용평가</a>). UGPS는 2025년 매출 7,601억원, 영업이익 1,599억원을 기록해 단순 영업이익률 약 21.0%를 냈다(<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20260624-41.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 SK가스 신용평가</a>). 같은 해 당기순이익은 1,011.61억원으로, 매출 대비 단순 순이익률은 약 13.3%였다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/04/001216/20260304002829/00660.htm">SK가스 연결감사보고서</a>). 이를 총액으로 역산하면 매출에서 영업이익까지 약 6,002억원, 영업이익에서 순이익까지 약 587억원이 차감된 셈이지만, 이 금액을 각각 연료·탄소·O&amp;M·감가상각·이자·세금으로 나눈 공개 브리지는 없다(<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20260624-41.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 SK가스 신용평가</a>; <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/04/001216/20260304002829/00660.htm">SK가스 연결감사보고서</a>).</p>
+<p>2025년 1분기에는 매출 2,306억원, 영업이익 514억원, EBITDA 638억원을 기록했고, 영업이익률은 22.3%, EBITDA 마진은 27.7%였다(<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20250625-9.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 UGPS 신용평가</a>). 이 수치에서 EBITDA와 영업이익의 차이는 약 124억원이지만, 공개자료만으로 이를 개별 감가상각비와 다른 비현금성 항목으로 완전히 분해할 수는 없다(<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20250625-9.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 UGPS 신용평가</a>).</p>
+<h4 id="1600">공시 숫자로 본 매출 브리지: 약 1,600억원의 ‘설명되지 않은 차이’</h4>
+<p>UGPS는 2025년 5,406GWh를 생산했고 평균 가동률은 78%였으며, 순발전량 기준 전력량요금은 111원/kWh, 총매출은 7,601억원이었다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). 전력량요금 111원/kWh와 생산량 5,406GWh를 단순 곱하면 약 6,001억원이므로 총매출과 약 1,600억원 차이가 난다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). 이 차이는 용량요금·보조서비스·변동비보전·기타 정산이 추가됐을 가능성을 시사하지만, 생산량과 순발전량의 정확한 정합성 및 항목별 매출 명세가 없으므로 약 1,600억원 전부를 용량수익으로 간주할 수 없다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). ⚠️</p>
+<p>정비와 SMP가 동시에 나빠질 때 이 사업의 손익 레버리지가 드러난다(<a target="_blank" rel="noopener" href="https://file.alphasquare.co.kr/media/pdfs/company-report/_09071940-018670.pdf">증권사 SK가스 기업분석</a>). 2025년 4분기 평균 SMP는 3분기 116원/kWh에서 96원/kWh로 하락했고, 약 한 달간의 발전소 정비가 겹치면서 UGPS의 전력판매량과 용량요금 수익이 모두 감소했다(<a target="_blank" rel="noopener" href="https://file.alphasquare.co.kr/media/pdfs/company-report/_09071940-018670.pdf">증권사 SK가스 기업분석</a>). 반대로 가동가능률이 높고 SMP가 유리한 기간에는 같은 고정비 기반에서 발전량과 용량수익이 늘어날 수 있으므로 이익의 상승 탄력도 커진다고 해석할 수 있다(<a target="_blank" rel="noopener" href="https://file.alphasquare.co.kr/media/pdfs/company-report/_09071940-018670.pdf">증권사 SK가스 기업분석</a>). 2026년 1분기 UGPS의 생산량은 1,892GWh, 평균 가동률은 95.4%였으며 이 기간 LPG 발전량은 없었다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 분기보고서</a>).</p>
+<h4 id="ebitda">EBITDA가 곧 배당은 아니다: 금융비용과 원금상환의 문턱</h4>
+<p>UGPS의 초기 총사업비 1조4,120억원은 SK가스 출자 3,600억원, SK가스 지급보증 회사채 3,000억원, PF 7,520억원으로 조달하도록 설계됐다(<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20230526-6.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 UGPS 신용평가</a>). PF는 국민은행 외 총 14개 금융기관이 참여했고 2025년 말 7,520억원 약정이 전액 실행된 상태였다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). UGPS는 2025년 7월 운영자금 조달 최적화를 목적으로 400억원과 800억원의 무보증 공모사채도 발행했다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2025/08/13/001101/20250813003021/11012.htm">SK가스 반기보고서</a>).</p>
+<p>따라서 영업이익이나 EBITDA를 SK가스가 바로 가져갈 수 있는 배당액으로 보면 안 된다(<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20250625-9.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 UGPS 신용평가</a>). 2025년 1분기 EBITDA/이자비용은 5.5배였고, UGPS의 변동금리 차입금 3,479억원은 금리가 1%포인트 오를 때 세전이익이 연간 약 34.79억원 감소하는 민감도를 보였다(<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20250625-9.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 UGPS 신용평가</a>; <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2025/05/15/002413/20250515005652/11013.htm">SK가스 분기보고서</a>). 2025년 발행 회사채 금리는 2월 발행분이 3.19%·3.27%, 7월 발행분이 2.93%·2.99%였다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/01/23/000826/20260123002121/10002.htm">UGPS 증권신고서</a>).</p>
+<p>분석상 CFADS는 EBITDA에서 현금세금, 운전자본 증가, 경상 CAPEX 등 실제 현금유출을 조정한 프로젝트 채무상환 전 현금흐름이고, 여기서 다시 이자·원금상환과 제한계정 적립을 거쳐야 배당가능현금의 잔여치를 구할 수 있다(<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20250625-9.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 UGPS 신용평가</a>). 이 정의는 UGPS의 공식 공시 KPI가 아니며, 공개된 노드 근거에는 UGPS의 실제 CFADS, DSCR, DSRA 잔액, 현금스윕·배당제한 조항과 PF 원금상환 스케줄이 없다(<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20250625-9.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 UGPS 신용평가</a>; <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>).</p>
+<h4 id="lnglpg-lpg">LNG/LPG 선택권: 항상 LPG를 쓰는 것이 아니라, 유리할 때 행사하는 옵션</h4>
+<p>UGPS의 설비용량은 LNG 기준 1,212MW, LPG 기준 1,171MW이며, 회사는 LNG 수급이 불안할 때 LPG로 대체할 수 있다고 설명한다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/company-outline.html">UGPS 회사 개요</a>). 회사가 밝힌 듀얼연료 구조의 목적은 LNG와 LPG 스팟가격이 다르게 움직이는 상황에서 더 경제적인 연료 조합으로 전력을 생산해 수익을 극대화하는 것이다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/en/html/customer-news-detail.asp?page=1&amp;seq=100">UGPS 뉴스룸</a>). ⚠️</p>
+<p>옵션의 실질 가치는 두 연료의 표시가격만 비교해서는 계산할 수 없다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). 분석상 LNG와 LPG 각각에 대해 열량 단위 가격, 연료별 열효율, 터미널·배관·저장·기화·혼소비용, 기동비, 재고 및 계약 제약, 배출권비용을 합산한 전부원가/MWh를 구한 뒤 더 낮은 쪽을 선택해야 한다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). UGPS가 2026년 1분기 1,892GWh를 생산하면서 LPG 발전량은 전혀 없었다는 사실은 듀얼연료 기능이 상시 혼소가 아니라 상대가격과 운전조건이 유리할 때 행사되는 권리라는 해석과 부합한다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 분기보고서</a>).</p>
+<p>연료 선택은 비용 절감에만 그치지 않고 급전 가능성과 용량수익 방어에도 영향을 줄 수 있다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>). 용량정산식에 연료제약을 반영한 공급가능용량이 들어가므로, LNG가 부족할 때 LPG로 대체할 수 있는 능력은 공급가능용량 하락을 완충할 여지가 있다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>). 다만 UGPS의 실제 연료별 열효율, 혼소비용, 테이크오어페이 조건, 실시간 연료전환 임계값이 공개되지 않아 옵션의 원 단위 가치는 계산할 수 없다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/company-outline.html">UGPS 회사 개요</a>; <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>).</p>
+<p><strong>쟁점:</strong> UGPS의 핵심은 ‘SMP가 오르면 이익이 늘어나는 발전소’라는 한 줄로 환원되지 않는다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>). 급전량과 SMP가 전력량 매출을 만들고, 실제 공급가능성과 성과계수가 용량매출을 만들며, 변동비보전과 보조서비스가 일부 수익을 보완하는 동시에 연료비·탄소비·정비비·금융비용이 현금을 차감한다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>). 2025년의 약 21.0% 영업이익률은 강한 영업수익성을 보여주지만, 7,520억원 PF가 전액 실행돼 있고 실제 CFADS와 원리금 상환 스케줄이 공개되지 않았으므로 영업이익률만으로 SK가스에 귀속될 현금을 판단할 수 없다(<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20260624-41.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 SK가스 신용평가</a>; <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>).</p>
+<p><strong>미해결 질문:</strong> ① 2025년 매출 7,601억원을 전력량·용량·보조서비스·변동비보전·기타 정산으로 나눈 정확한 브리지는 무엇인가, ② 연료비·배출권·O&amp;M·LTSA·터미널/배관 이용료·감가상각·이자·현금세금의 항목별 금액은 얼마인가, ③ 실제 CFADS·DSCR·DSRA와 PF 원금상환·현금스윕·배당제한 조건은 무엇인가, ④ UGPS가 제공한 보조서비스의 종류·용량·수령액은 얼마인가, ⑤ LNG와 LPG의 전부원가/MWh 및 실제 전환 임계값은 얼마인가, ⑥ K-ETS 무상할당·실제 배출량·구매비용과 시장가격을 통한 전가율은 얼마인가(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>; <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/board.es?act=view&amp;bid=0079&amp;list_no=76717&amp;mid=a10102090000&amp;nPage=1&amp;tag=">KPX 보조서비스 정산금 공표</a>; <a target="_blank" rel="noopener" href="https://www.me.go.kr/home/web/board/read.do%3Bjsessionid%3DsLv1-ngBDvi1wOuMPxYIkgrnM5rQ6nrDLfqb1CXp.mehome1?boardCategoryId=&amp;boardId=1831130&amp;boardMasterId=1&amp;decorator=&amp;maxIndexPages=10&amp;maxPageItems=10&amp;menuId=286&amp;orgCd=&amp;pagerOffset=10&amp;searchKey=&amp;searchValue=">기후에너지환경부 제4차 계획기간 배출권 할당계획</a>).</p>
+<h3 id="2-ugps_2">2 UGPS는 어떤 수익과 비용 구조로 돈을 버는가</h3>
+<h4 id="ppa_1">핵심: 고정 PPA가 아니라, 급전받아 발전한 전력과 ‘공급할 준비가 된 용량’을 함께 판다</h4>
+<p>UGPS의 수익모델은 장기 전력판매계약으로 정해진 가격을 받는 방식이 아니라, 생산 전력을 한국전력거래소(KPX)가 운영하는 전력시장에 판매하는 방식이다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). 회사 공시에도 전력은 KPX를 통해 판매되며 별도의 수주잔고는 없다고 명시돼 있다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>).</p>
+<p>거래 전일 UGPS가 시간대별 공급가능용량을 입찰하면, KPX는 전력수요와 계통제약, 사전에 평가한 발전기별 변동비를 토대로 하루전발전계획과 계통한계가격(SMP)을 산출한다(<a target="_blank" rel="noopener" href="https://kpx.or.kr/menu.es?mid=a10401030000">KPX 전력거래 절차</a>). UGPS는 KPX가 정한 변동비 순위에 따라 급전지시를 받을 때 전력을 생산하고, 생산된 전력은 즉시 시장에 판매된다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2025/08/13/001101/20250813003021/11012.htm">SK가스 반기보고서</a>). 육지 SMP는 가격결정 자격이 있는 발전기의 유효발전가격 중 가장 높은 값이며, 발전가격에는 증분가격·무부하가격·기동가격이 포함된다(<a target="_blank" rel="noopener" href="https://www.kpx.or.kr/board.es?act=view&amp;bid=0048&amp;list_no=71599&amp;mid=a10504030000&amp;nPage=1&amp;tag=">KPX 가격결정발전계획 설명자료</a>).</p>
+<p>따라서 UGPS의 첫 번째 수익은 실제 발전량에 시장가격을 적용한 <strong>전력량정산금</strong>이다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>). 시장규칙상 일반발전기의 시간대별 정산식은 <code>MEP(i,t) = MP(i,t) × Min(MGO(i,t), RA(i,t)+ε) × 1,000</code>으로, 시장가격 <code>MP</code>에 계량발전량과 재선언 공급가능용량 중 작은 값을 곱한다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>). 이 구조에서는 단순히 발전기를 돌린 양뿐 아니라 사전에 신고하고 다시 선언한 공급가능용량이 정산량의 상한으로 작동한다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>).</p>
+<p>두 번째 수익은 실제 발전량과 별도로 공급능력에 지급되는 <strong>용량정산금(CP)</strong>이다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>). 복합발전기의 시간대별 용량정산금은 <code>TPCP(i,t) = Min(TA(i,t), RA(i,t), Max(MGO(i,t), FCA(i,t))) × (HCF(i,t)+β) × 1,000</code>이고, 여기서 <code>HCF = RCP × 지역계수 × 시간대계수 × 성과계수</code>다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>). 즉 CP는 발전량과 완전히 무관한 정액수익이 아니라 온도보정 공급가능용량, 재선언용량, 실제 발전량·연료가용량, 지역·시간대·성과계수에 의해 달라진다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>). 2025년 7월 1일부터 2024년 이후 육지발전기에 적용된 기준용량가격(RCP)은 13.71원/kW-h였고, 2026년 7월 1일부터 2025년 이후 발전기에 적용되는 값은 13.60원/kWh다(<a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0080&amp;list_no=75433&amp;seq=1">KPX 2025/26년 기준용량가격</a>; <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0080&amp;list_no=77709&amp;seq=2">KPX 2026/27년 기준용량가격</a>).</p>
+<p>세 번째는 <strong>보조서비스와 부가정산</strong>이다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>). 2차주파수제어서비스 정산금은 서비스 공급량에 제어가용률 가중치, 제어성과 가중치와 정산단가를 곱해 계산된다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>). KPX는 전력계통 운영 보조서비스의 월별 정산금 총액을 별도로 공표하지만, 공개된 노드 근거만으로는 UGPS가 실제 제공한 서비스의 종류와 개별 수령액을 확인할 수 없다(<a target="_blank" rel="noopener" href="https://www.kpx.or.kr/board.es?act=view&amp;bid=0079&amp;list_no=76717&amp;mid=a10102090000&amp;nPage=1&amp;tag=">KPX 보조서비스 정산금 공표</a>). 또한 계통급전으로 시장가격만 받아서는 발전기의 변동비를 회수하지 못하는 경우, 시장규칙은 전력량정산금과 변동비의 차액을 보전하도록 규정한다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>). 이는 손실을 일부 완충하지만, 모든 연료비·탄소비·정비손실을 보장하는 고정수익 계약이라는 뜻은 아니다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>).</p>
+<h4 id="mwh_1">매출에서 이익으로: MWh당 스프레드와 고정비 흡수</h4>
+<p>UGPS의 단기 발전 의사결정을 보는 가장 간결한 틀은 ‘한 단위의 전력을 더 생산할 때 받는 수익’에서 ‘그 전력을 만드는 데 추가로 드는 비용’을 빼는 것이다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>). 전력량 매출은 SMP를 포함한 시장가격과 정산대상 발전량에 좌우되고, 용량·보조서비스·부가정산은 별도 층으로 더해진다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>).</p>
+<p>분석용 MWh당 브리지는 다음과 같이 표현할 수 있다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>). 아래 식은 UGPS가 공시한 공식 KPI나 회사 정산식이 아니라, 시장정산 규칙과 공개 손익을 연결하기 위한 분석상 근사식이다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>; <a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20260624-41.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 UGPS 신용평가</a>).</p>
+<blockquote>
+<p><strong>전력량 매출/MWh</strong>
++ <strong>용량·보조서비스·부가정산의 MWh 환산액</strong>
+− <strong>연료비/MWh</strong>
+− <strong>배출권비용/MWh</strong>
+− <strong>변동 O&amp;M/MWh</strong>
+= <strong>공헌이익/MWh</strong></p>
+<p><strong>공헌이익 총액</strong>
+− <strong>고정 O&amp;M·인건비·장기정비·보험·인프라 이용료</strong>
+= <strong>EBITDA에 가까운 영업현금창출력</strong></p>
+<p><strong>EBITDA</strong>
+− <strong>현금세금·운전자본 증가·경상 CAPEX 등 현금조정</strong>
+≈ <strong>CFADS(프로젝트 채무상환 전 현금흐름)</strong>
+− <strong>PF·회사채 이자 및 원금상환·제한계정 적립</strong>
+= <strong>배당가능현금의 분석상 잔여치</strong></p>
+</blockquote>
+<p>이 브리지의 가장 큰 변동항은 연료비이며, 분석상 <code>연료비/MWh = 열소비율(GJ/MWh) × 연료의 원/GJ + 기동·무부하 연료비</code>로 볼 수 있다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). UGPS의 2025년 공시 원재료 단가는 LNG 13,390원/GJ, LPG 876,016원/톤이었지만, 서로 다른 단위를 열량 기준으로 환산하지 않으면 두 가격을 직접 비교할 수 없다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). 2025년 1분기에는 전력량요금 114원/kWh, LNG 12,341원/GJ, LPG 1,121,090원/톤이 공시돼 전력 판매단가와 두 연료 가격이 시기별로 함께 움직이지 않을 수 있음을 보여준다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2025/05/15/001110/20250515002583/11013.htm">SK가스 분기보고서</a>).</p>
+<p>연료비 다음에는 배출권비용과 유지보수비가 붙는다(<a target="_blank" rel="noopener" href="https://www.me.go.kr/home/web/board/read.do%3Bjsessionid%3DsLv1-ngBDvi1wOuMPxYIkgrnM5rQ6nrDLfqb1CXp.mehome1?boardCategoryId=&amp;boardId=1831130&amp;boardMasterId=1&amp;decorator=&amp;maxIndexPages=10&amp;maxPageItems=10&amp;menuId=286&amp;orgCd=&amp;pagerOffset=10&amp;searchKey=&amp;searchValue=">기후에너지환경부 제4차 계획기간 배출권 할당계획</a>). K-ETS 4기에서 발전부문 유상할당 비율은 2026년 15%에서 2027년 20%, 2028년 30%, 2029년 40%, 2030년 50%로 단계적으로 높아진다(<a target="_blank" rel="noopener" href="https://www.me.go.kr/home/web/board/read.do%3Bjsessionid%3DsLv1-ngBDvi1wOuMPxYIkgrnM5rQ6nrDLfqb1CXp.mehome1?boardCategoryId=&amp;boardId=1831130&amp;boardMasterId=1&amp;decorator=&amp;maxIndexPages=10&amp;maxPageItems=10&amp;menuId=286&amp;orgCd=&amp;pagerOffset=10&amp;searchKey=&amp;searchValue=">기후에너지환경부 제4차 계획기간 배출권 할당계획</a>). 다만 UGPS의 무상할당량, 실제 배출량, 배출권 구매비용과 전력시장 가격·보전정산을 통한 전가율은 공개된 노드 자료로 확인되지 않는다(<a target="_blank" rel="noopener" href="https://www.me.go.kr/home/web/board/read.do%3Bjsessionid%3DsLv1-ngBDvi1wOuMPxYIkgrnM5rQ6nrDLfqb1CXp.mehome1?boardCategoryId=&amp;boardId=1831130&amp;boardMasterId=1&amp;decorator=&amp;maxIndexPages=10&amp;maxPageItems=10&amp;menuId=286&amp;orgCd=&amp;pagerOffset=10&amp;searchKey=&amp;searchValue=">기후에너지환경부 제4차 계획기간 배출권 할당계획</a>). 가스터빈 유지보수의 경우 Siemens 계열사와 체결한 LTSA가 EPC 계약 시점부터 26년이고, 그 계약상 권리와 지위는 PF 선순위 대주에게 담보로 제공돼 있다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>).</p>
+<p>2025년 실제 숫자는 이 구조가 상당한 영업마진을 낼 수 있음을 보여준다(<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20260624-41.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 SK가스 신용평가</a>). UGPS는 2025년 매출 7,601억원, 영업이익 1,599억원을 기록해 단순 영업이익률 약 21.0%를 냈다(<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20260624-41.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 SK가스 신용평가</a>). 같은 해 당기순이익은 1,011.61억원으로, 매출 대비 단순 순이익률은 약 13.3%였다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/04/001216/20260304002829/00660.htm">SK가스 연결감사보고서</a>). 이를 총액으로 역산하면 매출에서 영업이익까지 약 6,002억원, 영업이익에서 순이익까지 약 587억원이 차감된 셈이지만, 이 금액을 각각 연료·탄소·O&amp;M·감가상각·이자·세금으로 나눈 공개 브리지는 없다(<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20260624-41.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 SK가스 신용평가</a>; <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/04/001216/20260304002829/00660.htm">SK가스 연결감사보고서</a>).</p>
+<p>2025년 1분기에는 매출 2,306억원, 영업이익 514억원, EBITDA 638억원을 기록했고, 영업이익률은 22.3%, EBITDA 마진은 27.7%였다(<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20250625-9.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 UGPS 신용평가</a>). 이 수치에서 EBITDA와 영업이익의 차이는 약 124억원이지만, 공개자료만으로 이를 개별 감가상각비와 다른 비현금성 항목으로 완전히 분해할 수는 없다(<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20250625-9.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 UGPS 신용평가</a>).</p>
+<h4 id="1600_1">공시 숫자로 본 매출 브리지: 약 1,600억원의 ‘설명되지 않은 차이’</h4>
+<p>UGPS는 2025년 5,406GWh를 생산했고 평균 가동률은 78%였으며, 순발전량 기준 전력량요금은 111원/kWh, 총매출은 7,601억원이었다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). 전력량요금 111원/kWh와 생산량 5,406GWh를 단순 곱하면 약 6,001억원이므로 총매출과 약 1,600억원 차이가 난다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). 이 차이는 용량요금·보조서비스·변동비보전·기타 정산이 추가됐을 가능성을 시사하지만, 생산량과 순발전량의 정확한 정합성 및 항목별 매출 명세가 없으므로 약 1,600억원 전부를 용량수익으로 간주할 수 없다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). ⚠️</p>
+<p>정비와 SMP가 동시에 나빠질 때 이 사업의 손익 레버리지가 드러난다(<a target="_blank" rel="noopener" href="https://file.alphasquare.co.kr/media/pdfs/company-report/_09071940-018670.pdf">증권사 SK가스 기업분석</a>). 2025년 4분기 평균 SMP는 3분기 116원/kWh에서 96원/kWh로 하락했고, 약 한 달간의 발전소 정비가 겹치면서 UGPS의 전력판매량과 용량요금 수익이 모두 감소했다(<a target="_blank" rel="noopener" href="https://file.alphasquare.co.kr/media/pdfs/company-report/_09071940-018670.pdf">증권사 SK가스 기업분석</a>). 반대로 가동가능률이 높고 SMP가 유리한 기간에는 같은 고정비 기반에서 발전량과 용량수익이 늘어날 수 있으므로 이익의 상승 탄력도 커진다고 해석할 수 있다(<a target="_blank" rel="noopener" href="https://file.alphasquare.co.kr/media/pdfs/company-report/_09071940-018670.pdf">증권사 SK가스 기업분석</a>). 2026년 1분기 UGPS의 생산량은 1,892GWh, 평균 가동률은 95.4%였으며 이 기간 LPG 발전량은 없었다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 분기보고서</a>).</p>
+<h4 id="ebitda_1">EBITDA가 곧 배당은 아니다: 금융비용과 원금상환의 문턱</h4>
+<p>UGPS의 초기 총사업비 1조4,120억원은 SK가스 출자 3,600억원, SK가스 지급보증 회사채 3,000억원, PF 7,520억원으로 조달하도록 설계됐다(<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20230526-6.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 UGPS 신용평가</a>). PF는 국민은행 외 총 14개 금융기관이 참여했고 2025년 말 7,520억원 약정이 전액 실행된 상태였다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). UGPS는 2025년 7월 운영자금 조달 최적화를 목적으로 400억원과 800억원의 무보증 공모사채도 발행했다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2025/08/13/001101/20250813003021/11012.htm">SK가스 반기보고서</a>).</p>
+<p>따라서 영업이익이나 EBITDA를 SK가스가 바로 가져갈 수 있는 배당액으로 보면 안 된다(<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20250625-9.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 UGPS 신용평가</a>). 2025년 1분기 EBITDA/이자비용은 5.5배였고, UGPS의 변동금리 차입금 3,479억원은 금리가 1%포인트 오를 때 세전이익이 연간 약 34.79억원 감소하는 민감도를 보였다(<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20250625-9.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 UGPS 신용평가</a>; <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2025/05/15/002413/20250515005652/11013.htm">SK가스 분기보고서</a>). 2025년 발행 회사채 금리는 2월 발행분이 3.19%·3.27%, 7월 발행분이 2.93%·2.99%였다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/01/23/000826/20260123002121/10002.htm">UGPS 증권신고서</a>).</p>
+<p>분석상 CFADS는 EBITDA에서 현금세금, 운전자본 증가, 경상 CAPEX 등 실제 현금유출을 조정한 프로젝트 채무상환 전 현금흐름이고, 여기서 다시 이자·원금상환과 제한계정 적립을 거쳐야 배당가능현금의 잔여치를 구할 수 있다(<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20250625-9.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 UGPS 신용평가</a>). 이 정의는 UGPS의 공식 공시 KPI가 아니며, 공개된 노드 근거에는 UGPS의 실제 CFADS, DSCR, DSRA 잔액, 현금스윕·배당제한 조항과 PF 원금상환 스케줄이 없다(<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20250625-9.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 UGPS 신용평가</a>; <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>).</p>
+<h4 id="lnglpg-lpg_1">LNG/LPG 선택권: 항상 LPG를 쓰는 것이 아니라, 유리할 때 행사하는 옵션</h4>
+<p>UGPS의 설비용량은 LNG 기준 1,212MW, LPG 기준 1,171MW이며, 회사는 LNG 수급이 불안할 때 LPG로 대체할 수 있다고 설명한다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/company-outline.html">UGPS 회사 개요</a>). 회사가 밝힌 듀얼연료 구조의 목적은 LNG와 LPG 스팟가격이 다르게 움직이는 상황에서 더 경제적인 연료 조합으로 전력을 생산해 수익을 극대화하는 것이다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/en/html/customer-news-detail.asp?page=1&amp;seq=100">UGPS 뉴스룸</a>). ⚠️</p>
+<p>옵션의 실질 가치는 두 연료의 표시가격만 비교해서는 계산할 수 없다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). 분석상 LNG와 LPG 각각에 대해 열량 단위 가격, 연료별 열효율, 터미널·배관·저장·기화·혼소비용, 기동비, 재고 및 계약 제약, 배출권비용을 합산한 전부원가/MWh를 구한 뒤 더 낮은 쪽을 선택해야 한다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>). UGPS가 2026년 1분기 1,892GWh를 생산하면서 LPG 발전량은 전혀 없었다는 사실은 듀얼연료 기능이 상시 혼소가 아니라 상대가격과 운전조건이 유리할 때 행사되는 권리라는 해석과 부합한다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 분기보고서</a>).</p>
+<p>연료 선택은 비용 절감에만 그치지 않고 급전 가능성과 용량수익 방어에도 영향을 줄 수 있다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>). 용량정산식에 연료제약을 반영한 공급가능용량이 들어가므로, LNG가 부족할 때 LPG로 대체할 수 있는 능력은 공급가능용량 하락을 완충할 여지가 있다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>). 다만 UGPS의 실제 연료별 열효율, 혼소비용, 테이크오어페이 조건, 실시간 연료전환 임계값이 공개되지 않아 옵션의 원 단위 가치는 계산할 수 없다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/company-outline.html">UGPS 회사 개요</a>; <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>).</p>
+<p><strong>쟁점:</strong> UGPS의 핵심은 ‘SMP가 오르면 이익이 늘어나는 발전소’라는 한 줄로 환원되지 않는다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>). 급전량과 SMP가 전력량 매출을 만들고, 실제 공급가능성과 성과계수가 용량매출을 만들며, 변동비보전과 보조서비스가 일부 수익을 보완하는 동시에 연료비·탄소비·정비비·금융비용이 현금을 차감한다(<a target="_blank" rel="noopener" href="https://marketrule.kpx.or.kr/lmxdata/attach/2025/5/upload_5127126665285383397_p3.pdf">KPX 전력시장운영규칙 해설서</a>). 2025년의 약 21.0% 영업이익률은 강한 영업수익성을 보여주지만, 7,520억원 PF가 전액 실행돼 있고 실제 CFADS와 원리금 상환 스케줄이 공개되지 않았으므로 영업이익률만으로 SK가스에 귀속될 현금을 판단할 수 없다(<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20260624-41.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 SK가스 신용평가</a>; <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>).</p>
+<p><strong>미해결 질문:</strong> ① 2025년 매출 7,601억원을 전력량·용량·보조서비스·변동비보전·기타 정산으로 나눈 정확한 브리지는 무엇인가, ② 연료비·배출권·O&amp;M·LTSA·터미널/배관 이용료·감가상각·이자·현금세금의 항목별 금액은 얼마인가, ③ 실제 CFADS·DSCR·DSRA와 PF 원금상환·현금스윕·배당제한 조건은 무엇인가, ④ UGPS가 제공한 보조서비스의 종류·용량·수령액은 얼마인가, ⑤ LNG와 LPG의 전부원가/MWh 및 실제 전환 임계값은 얼마인가, ⑥ K-ETS 무상할당·실제 배출량·구매비용과 시장가격을 통한 전가율은 얼마인가(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm">SK가스 사업보고서</a>; <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/board.es?act=view&amp;bid=0079&amp;list_no=76717&amp;mid=a10102090000&amp;nPage=1&amp;tag=">KPX 보조서비스 정산금 공표</a>; <a target="_blank" rel="noopener" href="https://www.me.go.kr/home/web/board/read.do%3Bjsessionid%3DsLv1-ngBDvi1wOuMPxYIkgrnM5rQ6nrDLfqb1CXp.mehome1?boardCategoryId=&amp;boardId=1831130&amp;boardMasterId=1&amp;decorator=&amp;maxIndexPages=10&amp;maxPageItems=10&amp;menuId=286&amp;orgCd=&amp;pagerOffset=10&amp;searchKey=&amp;searchValue=">기후에너지환경부 제4차 계획기간 배출권 할당계획</a>).</p>
+<h2 id="3-sk-ugps">3. SK가스는 UGPS에서 어떻게 가치를 회수하는가</h2>
+<p><em>UGPS 지분·연결 구조, 배당, 연료 및 인프라 거래, 보증·부채와 지분거래를 통해 프로젝트 가치가 SK가스에 귀속되는 경로를 분석한다.</em></p>
+<h3 id="3-sk-ugps_1">3 SK가스는 UGPS에서 어떻게 가치를 회수하는가</h3>
+<p>SK가스의 UGPS 가치 회수는 단순히 발전소 배당을 받는 한 경로로 설명되지 않는다. 핵심은 <strong>① UGPS가 외부 전력판매로 창출하는 프로젝트 이익과 현금, ② SK가스가 연료·터미널 가치사슬에서 얻는 별도법인 및 지분법 가치, ③ UGPS 지분 49% 매각으로 선회수한 현금, ④ 그럼에도 SK가스에 남은 PF·보증 위험</strong>을 분리해 보는 것이다. UGPS는 2024년 12월 상업운전을 시작했고, 연계 LNG 인프라인 KET는 한 달 앞선 2024년 11월 상업운전에 들어갔다.<a target="_blank" rel="noopener" href="https://skgas.co.kr/Company/history_01.html">SK가스 연혁</a></p>
+<h4 id="31-51">3.1 현재 소유·지배구조: 경제적 몫은 51%, 지배력은 유지</h4>
+<p>SK가스는 2025년 12월 산업은행이 보유하던 UGPS 주식 35만7,300주를 170억900만원에 취득해 지분율을 100%로 높였고,<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2025/12/12/001318/20251212002512/80739.htm">SK가스 타법인 주식 취득 공시</a> 2026년 3월 말에도 UGPS를 지분 100% 연결대상 종속기업으로 공시했다.<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a> 이후 2026년 6월 30일 매각이 종결되면서 소유구조는 SK가스 51%, 스틱한투인프라 49%로 바뀌었다.<a target="_blank" rel="noopener" href="https://www.yna.co.kr/view/AKR20260630149300003">연합뉴스</a></p>
+<p>매각 대상은 보통주 33,801,180주이고 계약상 대금은 1,224,244,938,420원이다.<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/29/000948/20260529001590/11341.htm">SK가스 타법인 주식 양도 공시</a> 이 가격을 49%에 단순 비례하면 UGPS 지분가치 100%는 약 2.50조원, SK가스가 남긴 51%는 약 1.27조원에 해당하지만, 이는 동일 주당가격을 기계적으로 적용한 참고치일 뿐 경영권 프리미엄·소수지분 할인·주주간계약의 권리를 반영한 별도 가치평가는 아니다.<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/29/000948/20260529001590/11341.htm">SK가스 타법인 주식 양도 공시</a></p>
+<p>거버넌스에서도 SK가스는 이사회 5석 중 3석을, FI 측은 2석을 갖는 구조로 과반을 유지한다.<a target="_blank" rel="noopener" href="https://www.thebell.co.kr/front/newsview.asp?code=0103&amp;key=202607021721290000105176">더벨</a> SK가스는 해당 매각을 2026년 4월 기준으로 “지배력을 상실하지 않는 종속기업에 대한 소유지분의 변동”으로 공시했으며,<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a> IFRS 10의 일반 원칙상 지배력을 잃지 않은 종속기업 지분매각은 처분손익을 인식하는 거래가 아니라 지배주주자본과 비지배지분 사이의 자본거래로 처리된다.<a target="_blank" rel="noopener" href="https://www.grantthornton.global/en/insights/articles/ifrs-3-insights/accounting-after-the-acquisition-date/">Grant Thornton IFRS 해설</a></p>
+<p>따라서 <strong>UGPS의 매출·영업비용·영업이익이 연결재무제표에 들어오는 것</strong>과 <strong>그 이익이 SK가스 주주에게 경제적으로 귀속되는 것</strong>은 같지 않다.<a target="_blank" rel="noopener" href="https://www.grantthornton.global/en/insights/articles/ifrs-3-insights/accounting-after-the-acquisition-date/">Grant Thornton IFRS 해설</a> 지배력이 유지되는 한 UGPS의 손익계정은 계속 연결되지만, 세후순이익과 순자산 가운데 FI 몫 49%는 비지배지분으로 배분되므로 SK가스 지배주주에게 남는 기본 경제적 몫은 51%다.<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a> 실제 종결 회계분개와 비지배지분 인식액은 2026년 반기 또는 연차 재무제표에서 확인해야 한다.</p>
+<h4 id="32-sk-ebitda">3.2 프로젝트 이익에서 SK가스 현금까지: EBITDA와 배당을 혼동하지 말아야 한다</h4>
+<p>UGPS는 2025년 매출 7,601억원과 영업이익 1,599억원을 기록해 약 21.0%의 영업이익률을 냈다.<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20260624-41.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 2026년 6월 자료</a> 상업운전 개시 연도인 2024년에는 자산 1조6,740억원, 부채 1조2,837억원, 매출 1,854억원, 당기순이익 143억원을 기록했다.<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/02/27/001977/20260227004001/00591.htm">SK가스 2025년 사업보고서 내 UGPS 요약재무정보</a> 2026년 1분기 말에는 자산 1조7,379억원, 부채 1조2,075억원, 자본 5,304억원이었고 분기순이익은 421억원이었다.<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a></p>
+<p>그러나 1,599억원의 영업이익은 EBITDA도, 배당가능현금도 아니다.<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20260624-41.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 2026년 6월 자료</a> 분석상 UGPS의 외부 전력판매 현금에서 연료·운영·정비·세금과 금융비용을 지급하고, PF 원금상환·유지보수 투자·약정상 제한을 반영한 뒤 남는 금액이 SK가스와 FI가 나눌 수 있는 현금의 상한이다; UGPS PF 실행액은 7,520억원이고 총사업비 초과분 및 운영비 부족분에 대한 SK가스의 자금보충의무도 포함돼 있다.<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a> 공개된 근거에서는 UGPS의 CFADS, DSCR, 실제 배당액과 배당차단 조건이 분리 확인되지 않으므로, 회계상 영업이익에 51%를 곱한 수치를 SK가스가 즉시 수취하는 현금배당으로 간주할 수 없다.<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20260624-41.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 2026년 6월 자료</a></p>
+<p>UGPS 이사회와 주주총회가 배당을 결의하고 금융약정상 제한을 모두 충족한다고 가정할 때, 경제적 배당 몫은 원칙적으로 SK가스 51%, FI 49%로 나뉜다.<a target="_blank" rel="noopener" href="https://www.yna.co.kr/view/AKR20260630149300003">연합뉴스</a> 예를 들어 다른 조건이 모두 같다는 단순 민감도에서는 UGPS 순이익이 100억원 변할 때 지배주주 귀속 몫이 약 51억원, 비지배지분 몫이 약 49억원 변하지만, 실제 현금배당은 부채상환과 배당정책에 따라 달라질 수 있다.<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/29/000948/20260529001590/11341.htm">SK가스 타법인 주식 양도 공시</a></p>
+<h4 id="33">3.3 발전소 밖의 가치 회수: 연료공급과 터미널</h4>
+<p>SK가스는 UGPS의 연료공급 안정성과 수익성을 위해 장기 연료공급계약을 체결했다고 공시했다.<a target="_blank" rel="noopener" href="https://esg.skgas.co.kr/assets/images/pdf/skgas-TCFD2022-en.pdf">SK가스 TCFD 보고서</a> 또한 UGPS 연료용 LNG 직도입을 KET 터미널 사업 참여의 목적으로 명시했으며,<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2019/10/18/000328/20190826000434/99618.htm">SK가스 KET 투자 공시</a> UGPS 수익성 강화와 안정적 연료공급을 위해 LNG 수입터미널을 연계 건설했다고 설명한다.<a target="_blank" rel="noopener" href="https://skgas.co.kr/Business/Gas_Energy.html">SK가스 Gas Energy 사업 소개</a></p>
+<p>이 연계의 물리적 기반은 LNG와 LPG 양쪽에 있다. KET가 제공하는 핵심 LNG 서비스는 입하·저장·기화송출이며,<a target="_blank" rel="noopener" href="https://www.ket.co.kr/business/info/index.jsp">KET 사업 소개</a> 전체 계획 기준 저장설비는 86만㎘, LNG 부두는 2선석이다.<a target="_blank" rel="noopener" href="https://kisrating.com/fileDown.do?fileName=rs20240111-7.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 KET 자료</a> SK가스 울산기지는 프로판 14만톤과 부탄 13만톤, 합계 27만톤의 LPG 저장능력을 갖고 있다.<a target="_blank" rel="noopener" href="https://skgas.co.kr/Business/Lpg_Storage.html">SK가스 LPG 저장시설 소개</a> 2026년 3월 말 SK가스의 KET 지분율은 47.6%, 장부가액은 1,244억원이었다.<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20260624-41.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 2026년 6월 자료</a></p>
+<p>회수 경로는 두 갈래다. 첫째, SK가스 별도법인이 UGPS에 연료나 서비스를 판매해 매출과 마진을 얻을 수 있는데, 2025년 UGPS 상대 거래는 매출 1,054억8,900만원, 기타수익·자산매각 등 37억6,500만원, 매입 900만원으로 공시됐다.<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/29/001191/20260529001960/99667.htm">SK가스 대규모 내부거래 공시</a> 다만 이 자료는 거래 품목·원가·매출총이익을 나누지 않으므로 1,054억8,900만원 전부를 연료마진으로 해석할 수 없고, 연결 관점에서는 UGPS 상대 내부매출을 프로젝트 외부 전력판매 이익과 중복 계산해서도 안 된다.<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/29/001191/20260529001960/99667.htm">SK가스 대규모 내부거래 공시</a></p>
+<p>둘째, SK가스는 KET 터미널 이용자인 동시에 47.6% 공동주주이므로 터미널 사용료를 부담하는 한편 KET의 성과에도 지분율만큼 간접 노출된다.<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20260624-41.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 2026년 6월 자료</a> SK가스는 연료와 터미널 저장공간을 국내 LNG 수입자에게 제공해 안정적 이익을 창출한다는 가치사슬 확장 모델도 제시했다.<a target="_blank" rel="noopener" href="https://esg.skgas.co.kr/assets/images/pdf/skgas-TCFD2022-en.pdf">SK가스 TCFD 보고서</a> 따라서 UGPS 가동률이 올라 SK가스의 대(對)UGPS 연료·서비스 매출이 증가하더라도, 그룹 전체의 순가치는 외부 전력판매 마진과 제3자 인프라수익, KET 지분법 가치에서 판단해야 한다.<a target="_blank" rel="noopener" href="https://esg.skgas.co.kr/assets/images/pdf/skgas-TCFD2022-en.pdf">SK가스 TCFD 보고서</a></p>
+<p>SK가스 이사회가 UGPS 거래, PF 주주간계약과 공모사채 지급보증을 반복 승인했다는 점은 이 가치사슬이 동시에 특수관계자 거래와 신용지원의 통제 대상임을 보여준다.<a target="_blank" rel="noopener" href="https://esg.skgas.co.kr/EN/board-centered-management">SK가스 이사회 중심 경영 공시</a></p>
+<h4 id="34-pf">3.4 PF와 보증: 지분을 팔아도 남는 스폰서 위험</h4>
+<p>UGPS의 초기 총사업비 1조4,120억원 조달계획은 PF 7,520억원, 주주출자 3,600억원, 회사채 3,000억원으로 구성됐다.<a target="_blank" rel="noopener" href="https://www.thebell.co.kr/front/newsview.asp?code=0101&amp;key=202206210955361640108962">더벨</a> 2024년 신용평가 자료도 총사업비 약 1.4조원에 SK가스 출자 3,600억원과 보증회사채 3,000억원이 포함됐다고 제시했다.<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20240613-43.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 2024년 6월 자료</a></p>
+<p>2026년 3월 말 SK가스가 지급보증한 UGPS 회사채 총액은 3,000억원이었다.<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20260624-41.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 2026년 6월 자료</a> 공시된 보증채권에는 2025년 7월 발행 1,200억원, 2025년 2월 발행 1,000억원, 2022년 7월 발행 300억원이 포함되며,<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/22/000852/20260522001939/61314.htm">SK가스 지급보증 공시</a> 이 중 2025년 2월 발행분 1,000억원의 원리금 보증 종료일은 2028년 2월 24일이다.<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2025/02/18/000769/20250218002057/61314.htm">SK가스 2025년 지급보증 공시</a></p>
+<p>따라서 지분 49% 매각 뒤의 핵심 비대칭은 <strong>경제적 이익 몫은 51%로 줄었지만, 공개자료상 PF 자금보충의무와 3,000억원 회사채 보증이 같은 비율로 줄었다는 근거가 없다는 점</strong>이다.<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a> FI가 보증이나 추가출자 의무를 얼마나 분담하는지 확인되기 전에는 51% 지분율만으로 SK가스의 하방위험을 추정하면 안 된다.<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a></p>
+<h4 id="35-49">3.5 49% 매각과 자본재활용: 현금은 먼저 회수했지만 사용처가 가치의 다음 관문</h4>
+<p>1조2,242억원의 지분매각대금은 약 1.4조원의 총 프로젝트비에 근접하며, SK가스가 51% 경영권을 남긴 채 상당한 투자자금을 현금화한 자본재활용 거래로 평가할 수 있다.<a target="_blank" rel="noopener" href="https://www.ajunews.com/view/20260407152951936">아주경제</a> 1.4조원을 기준으로 단순 계산하면 매각대금은 총 프로젝트비의 약 87%이고, 초기 주주출자 3,600억원보다 크지만, 이 비교는 PF·회사채 상환과 보증위험을 차감한 투자수익률 계산은 아니다.<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20240613-43.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 2024년 6월 자료</a></p>
+<p>한국신용평가는 1.224조원 매각대금 유입을 SK가스의 재무부담 관리에 긍정적으로 평가했다.<a target="_blank" rel="noopener" href="https://biz.sbs.co.kr/amp/article/20000302599">SBS Biz</a> 한 보도는 매각대금 유입 시 SK가스 부채비율이 155.4%에서 111.9%로 낮아질 것으로 전망했지만, 이는 실제 상환 집행 전의 외부 전망이다.<a target="_blank" rel="noopener" href="https://www.newstomato.com/readnews.aspx?no=1297097">뉴스토마토</a> ⚠️</p>
+<p>SK가스의 FY2024~2026 주주환원정책은 경상 연결지배주주순이익의 25% 이상을 기본으로 하되 자산유동화에서 생기는 비경상이익을 추가환원 산식에서 제외한다.<a target="_blank" rel="noopener" href="https://www.paxnet.co.kr/news/018670/disclosureView?articleId=20230913067304&amp;currentPageNo=1&amp;newsSetId=018670&amp;objId=A20230913067304">SK가스 기업가치 제고 계획 관련 공시</a> SK가스는 2026년에도 주당 2,000원의 중간배당을 유지했고 2027~2029년 새 주주환원정책을 수립 중이어서, UGPS 매각대금이 주주에게 직접 환원될지보다 차입상환·성장투자·새 환원정책에 실제로 어떻게 배분되는지를 확인해야 한다.<a target="_blank" rel="noopener" href="https://www.thebell.co.kr/front/newsview.asp?code=0404&amp;key=202607151639508800105148">더벨</a></p>
+<h4 id="36">3.6 가치 회수 흐름</h4>
+<p>근거가 확인된 범위에서 가치 회수 흐름은 다음처럼 요약된다.</p>
+<p><code>LNG·LPG 조달 및 KET 입하·저장·기화송출 → UGPS 발전 및 외부 전력판매 → UGPS 영업이익 → 세금·금융비용·PF 원금·유지보수·약정 제한 차감 → 배당가능현금 → SK가스 51% / FI 49% 배분</code></p>
+<p>여기에 SK가스가 별도법인에서 얻는 <strong>UGPS 상대 연료·서비스 마진</strong>, KET 47.6% 보유에서 생기는 <strong>터미널 사업가치</strong>, 2026년 지분매각으로 받은 <strong>현금 1.224조원</strong>을 더하고, SK가스가 부담하는 <strong>PF 자금보충 및 회사채 3,000억원 보증위험</strong>을 빼야 SK가스 관점의 순가치에 접근할 수 있다.<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/29/001191/20260529001960/99667.htm">SK가스 대규모 내부거래 공시</a> <a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20260624-41.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 2026년 6월 자료</a> <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a> <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/29/000948/20260529001590/11341.htm">SK가스 타법인 주식 양도 공시</a></p>
+<p>이를 식으로 쓰면 다음과 같다.</p>
+<p><code>SK가스의 UGPS 관련 가치 = 51% 귀속 UGPS 순이익·배당 + SK가스 별도 연료·서비스 마진 + KET 47.6% 지분 관련 가치 + 지분매각 현금 1.224조원 − 49% 비지배지분 귀속분 − PF·회사채 신용지원 위험</code><a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/29/001191/20260529001960/99667.htm">SK가스 대규모 내부거래 공시</a> <a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20260624-41.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 2026년 6월 자료</a> <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/29/000948/20260529001590/11341.htm">SK가스 타법인 주식 양도 공시</a></p>
+<p>이 식에서 UGPS의 2025년 영업이익 1,599억원은 프로젝트 영업성과이고,<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20260624-41.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 2026년 6월 자료</a> SK가스의 2025년 연결 영업이익 4,428억원과 순이익 2,338억원은 UGPS를 포함한 그룹 전체 성과이므로 서로 같은 층위의 숫자가 아니다.<a target="_blank" rel="noopener" href="https://skgas.co.kr/Investment/statement_01.html">SK가스 연결재무정보</a> 2026년 1분기 SK가스 연결 매출 2조6,353억원과 영업이익 2,277억원에 UGPS의 안정 가동이 기여했다는 보도도 있지만, 그 숫자 전부를 UGPS 귀속가치로 해석할 수는 없다.<a target="_blank" rel="noopener" href="https://www.newsis.com/view/NISX20260515_0003631439">뉴시스</a></p>
+<p><strong>쟁점:</strong> UGPS는 연결 실적에는 계속 100% 반영되지만 SK가스 주주에게 귀속되는 경제적 몫은 51%이고, 별도법인의 내부 연료매출은 연결에서 중복 제거해야 한다. 동시에 지분매각으로 1.224조원을 선회수했음에도 PF 자금보충과 회사채 보증이 얼마나 줄었는지는 확인되지 않아, “이익은 51%, 위험도 51%”라고 단정할 수 없다.<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a> <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/29/000948/20260529001590/11341.htm">SK가스 타법인 주식 양도 공시</a></p>
+<p><strong>미해결 질문:</strong> 2026년 6월 종결된 주주간계약에 담긴 중요사항 거부권·풋옵션·동반매도권·배당정책과 FI 목표수익률은 무엇인가? PF 약정의 정확한 DSCR·배당차단 조건과 매각 후 자금보충의무 분담은 어떻게 바뀌었는가? UGPS가 2025~2026년 실제 지급한 배당액과 SK가스 수취액은 얼마인가? SK가스의 UGPS 상대 매출 1,054억8,900만원은 연료·서비스별로 어떻게 나뉘고 실제 매출총이익률은 얼마인가? 마지막으로 1.224조원 매각대금은 차입상환·성장투자·주주환원에 각각 얼마씩 배분되는가?</p>
+<h3 id="3-sk-ugps_2">3 SK가스는 UGPS에서 어떻게 가치를 회수하는가</h3>
+<p>SK가스의 UGPS 가치 회수는 단순히 발전소 배당을 받는 한 경로로 설명되지 않는다. 핵심은 <strong>① UGPS가 외부 전력판매로 창출하는 프로젝트 이익과 현금, ② SK가스가 연료·터미널 가치사슬에서 얻는 별도법인 및 지분법 가치, ③ UGPS 지분 49% 매각으로 선회수한 현금, ④ 그럼에도 SK가스에 남은 PF·보증 위험</strong>을 분리해 보는 것이다. UGPS는 2024년 12월 상업운전을 시작했고, 연계 LNG 인프라인 KET는 한 달 앞선 2024년 11월 상업운전에 들어갔다.<a target="_blank" rel="noopener" href="https://skgas.co.kr/Company/history_01.html">SK가스 연혁</a></p>
+<h4 id="31-51_1">3.1 현재 소유·지배구조: 경제적 몫은 51%, 지배력은 유지</h4>
+<p>SK가스는 2025년 12월 산업은행이 보유하던 UGPS 주식 35만7,300주를 170억900만원에 취득해 지분율을 100%로 높였고,<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2025/12/12/001318/20251212002512/80739.htm">SK가스 타법인 주식 취득 공시</a> 2026년 3월 말에도 UGPS를 지분 100% 연결대상 종속기업으로 공시했다.<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a> 이후 2026년 6월 30일 매각이 종결되면서 소유구조는 SK가스 51%, 스틱한투인프라 49%로 바뀌었다.<a target="_blank" rel="noopener" href="https://www.yna.co.kr/view/AKR20260630149300003">연합뉴스</a></p>
+<p>매각 대상은 보통주 33,801,180주이고 계약상 대금은 1,224,244,938,420원이다.<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/29/000948/20260529001590/11341.htm">SK가스 타법인 주식 양도 공시</a> 이 가격을 49%에 단순 비례하면 UGPS 지분가치 100%는 약 2.50조원, SK가스가 남긴 51%는 약 1.27조원에 해당하지만, 이는 동일 주당가격을 기계적으로 적용한 참고치일 뿐 경영권 프리미엄·소수지분 할인·주주간계약의 권리를 반영한 별도 가치평가는 아니다.<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/29/000948/20260529001590/11341.htm">SK가스 타법인 주식 양도 공시</a></p>
+<p>거버넌스에서도 SK가스는 이사회 5석 중 3석을, FI 측은 2석을 갖는 구조로 과반을 유지한다.<a target="_blank" rel="noopener" href="https://www.thebell.co.kr/front/newsview.asp?code=0103&amp;key=202607021721290000105176">더벨</a> SK가스는 해당 매각을 2026년 4월 기준으로 “지배력을 상실하지 않는 종속기업에 대한 소유지분의 변동”으로 공시했으며,<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a> IFRS 10의 일반 원칙상 지배력을 잃지 않은 종속기업 지분매각은 처분손익을 인식하는 거래가 아니라 지배주주자본과 비지배지분 사이의 자본거래로 처리된다.<a target="_blank" rel="noopener" href="https://www.grantthornton.global/en/insights/articles/ifrs-3-insights/accounting-after-the-acquisition-date/">Grant Thornton IFRS 해설</a></p>
+<p>따라서 <strong>UGPS의 매출·영업비용·영업이익이 연결재무제표에 들어오는 것</strong>과 <strong>그 이익이 SK가스 주주에게 경제적으로 귀속되는 것</strong>은 같지 않다.<a target="_blank" rel="noopener" href="https://www.grantthornton.global/en/insights/articles/ifrs-3-insights/accounting-after-the-acquisition-date/">Grant Thornton IFRS 해설</a> 지배력이 유지되는 한 UGPS의 손익계정은 계속 연결되지만, 세후순이익과 순자산 가운데 FI 몫 49%는 비지배지분으로 배분되므로 SK가스 지배주주에게 남는 기본 경제적 몫은 51%다.<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a> 실제 종결 회계분개와 비지배지분 인식액은 2026년 반기 또는 연차 재무제표에서 확인해야 한다.</p>
+<h4 id="32-sk-ebitda_1">3.2 프로젝트 이익에서 SK가스 현금까지: EBITDA와 배당을 혼동하지 말아야 한다</h4>
+<p>UGPS는 2025년 매출 7,601억원과 영업이익 1,599억원을 기록해 약 21.0%의 영업이익률을 냈다.<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20260624-41.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 2026년 6월 자료</a> 상업운전 개시 연도인 2024년에는 자산 1조6,740억원, 부채 1조2,837억원, 매출 1,854억원, 당기순이익 143억원을 기록했다.<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/02/27/001977/20260227004001/00591.htm">SK가스 2025년 사업보고서 내 UGPS 요약재무정보</a> 2026년 1분기 말에는 자산 1조7,379억원, 부채 1조2,075억원, 자본 5,304억원이었고 분기순이익은 421억원이었다.<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a></p>
+<p>그러나 1,599억원의 영업이익은 EBITDA도, 배당가능현금도 아니다.<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20260624-41.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 2026년 6월 자료</a> 분석상 UGPS의 외부 전력판매 현금에서 연료·운영·정비·세금과 금융비용을 지급하고, PF 원금상환·유지보수 투자·약정상 제한을 반영한 뒤 남는 금액이 SK가스와 FI가 나눌 수 있는 현금의 상한이다; UGPS PF 실행액은 7,520억원이고 총사업비 초과분 및 운영비 부족분에 대한 SK가스의 자금보충의무도 포함돼 있다.<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a> 공개된 근거에서는 UGPS의 CFADS, DSCR, 실제 배당액과 배당차단 조건이 분리 확인되지 않으므로, 회계상 영업이익에 51%를 곱한 수치를 SK가스가 즉시 수취하는 현금배당으로 간주할 수 없다.<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20260624-41.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 2026년 6월 자료</a></p>
+<p>UGPS 이사회와 주주총회가 배당을 결의하고 금융약정상 제한을 모두 충족한다고 가정할 때, 경제적 배당 몫은 원칙적으로 SK가스 51%, FI 49%로 나뉜다.<a target="_blank" rel="noopener" href="https://www.yna.co.kr/view/AKR20260630149300003">연합뉴스</a> 예를 들어 다른 조건이 모두 같다는 단순 민감도에서는 UGPS 순이익이 100억원 변할 때 지배주주 귀속 몫이 약 51억원, 비지배지분 몫이 약 49억원 변하지만, 실제 현금배당은 부채상환과 배당정책에 따라 달라질 수 있다.<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/29/000948/20260529001590/11341.htm">SK가스 타법인 주식 양도 공시</a></p>
+<h4 id="33_1">3.3 발전소 밖의 가치 회수: 연료공급과 터미널</h4>
+<p>SK가스는 UGPS의 연료공급 안정성과 수익성을 위해 장기 연료공급계약을 체결했다고 공시했다.<a target="_blank" rel="noopener" href="https://esg.skgas.co.kr/assets/images/pdf/skgas-TCFD2022-en.pdf">SK가스 TCFD 보고서</a> 또한 UGPS 연료용 LNG 직도입을 KET 터미널 사업 참여의 목적으로 명시했으며,<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2019/10/18/000328/20190826000434/99618.htm">SK가스 KET 투자 공시</a> UGPS 수익성 강화와 안정적 연료공급을 위해 LNG 수입터미널을 연계 건설했다고 설명한다.<a target="_blank" rel="noopener" href="https://skgas.co.kr/Business/Gas_Energy.html">SK가스 Gas Energy 사업 소개</a></p>
+<p>이 연계의 물리적 기반은 LNG와 LPG 양쪽에 있다. KET가 제공하는 핵심 LNG 서비스는 입하·저장·기화송출이며,<a target="_blank" rel="noopener" href="https://www.ket.co.kr/business/info/index.jsp">KET 사업 소개</a> 전체 계획 기준 저장설비는 86만㎘, LNG 부두는 2선석이다.<a target="_blank" rel="noopener" href="https://kisrating.com/fileDown.do?fileName=rs20240111-7.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 KET 자료</a> SK가스 울산기지는 프로판 14만톤과 부탄 13만톤, 합계 27만톤의 LPG 저장능력을 갖고 있다.<a target="_blank" rel="noopener" href="https://skgas.co.kr/Business/Lpg_Storage.html">SK가스 LPG 저장시설 소개</a> 2026년 3월 말 SK가스의 KET 지분율은 47.6%, 장부가액은 1,244억원이었다.<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20260624-41.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 2026년 6월 자료</a></p>
+<p>회수 경로는 두 갈래다. 첫째, SK가스 별도법인이 UGPS에 연료나 서비스를 판매해 매출과 마진을 얻을 수 있는데, 2025년 UGPS 상대 거래는 매출 1,054억8,900만원, 기타수익·자산매각 등 37억6,500만원, 매입 900만원으로 공시됐다.<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/29/001191/20260529001960/99667.htm">SK가스 대규모 내부거래 공시</a> 다만 이 자료는 거래 품목·원가·매출총이익을 나누지 않으므로 1,054억8,900만원 전부를 연료마진으로 해석할 수 없고, 연결 관점에서는 UGPS 상대 내부매출을 프로젝트 외부 전력판매 이익과 중복 계산해서도 안 된다.<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/29/001191/20260529001960/99667.htm">SK가스 대규모 내부거래 공시</a></p>
+<p>둘째, SK가스는 KET 터미널 이용자인 동시에 47.6% 공동주주이므로 터미널 사용료를 부담하는 한편 KET의 성과에도 지분율만큼 간접 노출된다.<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20260624-41.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 2026년 6월 자료</a> SK가스는 연료와 터미널 저장공간을 국내 LNG 수입자에게 제공해 안정적 이익을 창출한다는 가치사슬 확장 모델도 제시했다.<a target="_blank" rel="noopener" href="https://esg.skgas.co.kr/assets/images/pdf/skgas-TCFD2022-en.pdf">SK가스 TCFD 보고서</a> 따라서 UGPS 가동률이 올라 SK가스의 대(對)UGPS 연료·서비스 매출이 증가하더라도, 그룹 전체의 순가치는 외부 전력판매 마진과 제3자 인프라수익, KET 지분법 가치에서 판단해야 한다.<a target="_blank" rel="noopener" href="https://esg.skgas.co.kr/assets/images/pdf/skgas-TCFD2022-en.pdf">SK가스 TCFD 보고서</a></p>
+<p>SK가스 이사회가 UGPS 거래, PF 주주간계약과 공모사채 지급보증을 반복 승인했다는 점은 이 가치사슬이 동시에 특수관계자 거래와 신용지원의 통제 대상임을 보여준다.<a target="_blank" rel="noopener" href="https://esg.skgas.co.kr/EN/board-centered-management">SK가스 이사회 중심 경영 공시</a></p>
+<h4 id="34-pf_1">3.4 PF와 보증: 지분을 팔아도 남는 스폰서 위험</h4>
+<p>UGPS의 초기 총사업비 1조4,120억원 조달계획은 PF 7,520억원, 주주출자 3,600억원, 회사채 3,000억원으로 구성됐다.<a target="_blank" rel="noopener" href="https://www.thebell.co.kr/front/newsview.asp?code=0101&amp;key=202206210955361640108962">더벨</a> 2024년 신용평가 자료도 총사업비 약 1.4조원에 SK가스 출자 3,600억원과 보증회사채 3,000억원이 포함됐다고 제시했다.<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20240613-43.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 2024년 6월 자료</a></p>
+<p>2026년 3월 말 SK가스가 지급보증한 UGPS 회사채 총액은 3,000억원이었다.<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20260624-41.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 2026년 6월 자료</a> 공시된 보증채권에는 2025년 7월 발행 1,200억원, 2025년 2월 발행 1,000억원, 2022년 7월 발행 300억원이 포함되며,<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/22/000852/20260522001939/61314.htm">SK가스 지급보증 공시</a> 이 중 2025년 2월 발행분 1,000억원의 원리금 보증 종료일은 2028년 2월 24일이다.<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2025/02/18/000769/20250218002057/61314.htm">SK가스 2025년 지급보증 공시</a></p>
+<p>따라서 지분 49% 매각 뒤의 핵심 비대칭은 <strong>경제적 이익 몫은 51%로 줄었지만, 공개자료상 PF 자금보충의무와 3,000억원 회사채 보증이 같은 비율로 줄었다는 근거가 없다는 점</strong>이다.<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a> FI가 보증이나 추가출자 의무를 얼마나 분담하는지 확인되기 전에는 51% 지분율만으로 SK가스의 하방위험을 추정하면 안 된다.<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a></p>
+<h4 id="35-49_1">3.5 49% 매각과 자본재활용: 현금은 먼저 회수했지만 사용처가 가치의 다음 관문</h4>
+<p>1조2,242억원의 지분매각대금은 약 1.4조원의 총 프로젝트비에 근접하며, SK가스가 51% 경영권을 남긴 채 상당한 투자자금을 현금화한 자본재활용 거래로 평가할 수 있다.<a target="_blank" rel="noopener" href="https://www.ajunews.com/view/20260407152951936">아주경제</a> 1.4조원을 기준으로 단순 계산하면 매각대금은 총 프로젝트비의 약 87%이고, 초기 주주출자 3,600억원보다 크지만, 이 비교는 PF·회사채 상환과 보증위험을 차감한 투자수익률 계산은 아니다.<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20240613-43.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 2024년 6월 자료</a></p>
+<p>한국신용평가는 1.224조원 매각대금 유입을 SK가스의 재무부담 관리에 긍정적으로 평가했다.<a target="_blank" rel="noopener" href="https://biz.sbs.co.kr/amp/article/20000302599">SBS Biz</a> 한 보도는 매각대금 유입 시 SK가스 부채비율이 155.4%에서 111.9%로 낮아질 것으로 전망했지만, 이는 실제 상환 집행 전의 외부 전망이다.<a target="_blank" rel="noopener" href="https://www.newstomato.com/readnews.aspx?no=1297097">뉴스토마토</a> ⚠️</p>
+<p>SK가스의 FY2024~2026 주주환원정책은 경상 연결지배주주순이익의 25% 이상을 기본으로 하되 자산유동화에서 생기는 비경상이익을 추가환원 산식에서 제외한다.<a target="_blank" rel="noopener" href="https://www.paxnet.co.kr/news/018670/disclosureView?articleId=20230913067304&amp;currentPageNo=1&amp;newsSetId=018670&amp;objId=A20230913067304">SK가스 기업가치 제고 계획 관련 공시</a> SK가스는 2026년에도 주당 2,000원의 중간배당을 유지했고 2027~2029년 새 주주환원정책을 수립 중이어서, UGPS 매각대금이 주주에게 직접 환원될지보다 차입상환·성장투자·새 환원정책에 실제로 어떻게 배분되는지를 확인해야 한다.<a target="_blank" rel="noopener" href="https://www.thebell.co.kr/front/newsview.asp?code=0404&amp;key=202607151639508800105148">더벨</a></p>
+<h4 id="36_1">3.6 가치 회수 흐름</h4>
+<p>근거가 확인된 범위에서 가치 회수 흐름은 다음처럼 요약된다.</p>
+<p><code>LNG·LPG 조달 및 KET 입하·저장·기화송출 → UGPS 발전 및 외부 전력판매 → UGPS 영업이익 → 세금·금융비용·PF 원금·유지보수·약정 제한 차감 → 배당가능현금 → SK가스 51% / FI 49% 배분</code></p>
+<p>여기에 SK가스가 별도법인에서 얻는 <strong>UGPS 상대 연료·서비스 마진</strong>, KET 47.6% 보유에서 생기는 <strong>터미널 사업가치</strong>, 2026년 지분매각으로 받은 <strong>현금 1.224조원</strong>을 더하고, SK가스가 부담하는 <strong>PF 자금보충 및 회사채 3,000억원 보증위험</strong>을 빼야 SK가스 관점의 순가치에 접근할 수 있다.<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/29/001191/20260529001960/99667.htm">SK가스 대규모 내부거래 공시</a> <a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20260624-41.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 2026년 6월 자료</a> <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a> <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/29/000948/20260529001590/11341.htm">SK가스 타법인 주식 양도 공시</a></p>
+<p>이를 식으로 쓰면 다음과 같다.</p>
+<p><code>SK가스의 UGPS 관련 가치 = 51% 귀속 UGPS 순이익·배당 + SK가스 별도 연료·서비스 마진 + KET 47.6% 지분 관련 가치 + 지분매각 현금 1.224조원 − 49% 비지배지분 귀속분 − PF·회사채 신용지원 위험</code><a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/29/001191/20260529001960/99667.htm">SK가스 대규모 내부거래 공시</a> <a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20260624-41.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 2026년 6월 자료</a> <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/29/000948/20260529001590/11341.htm">SK가스 타법인 주식 양도 공시</a></p>
+<p>이 식에서 UGPS의 2025년 영업이익 1,599억원은 프로젝트 영업성과이고,<a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20260624-41.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 2026년 6월 자료</a> SK가스의 2025년 연결 영업이익 4,428억원과 순이익 2,338억원은 UGPS를 포함한 그룹 전체 성과이므로 서로 같은 층위의 숫자가 아니다.<a target="_blank" rel="noopener" href="https://skgas.co.kr/Investment/statement_01.html">SK가스 연결재무정보</a> 2026년 1분기 SK가스 연결 매출 2조6,353억원과 영업이익 2,277억원에 UGPS의 안정 가동이 기여했다는 보도도 있지만, 그 숫자 전부를 UGPS 귀속가치로 해석할 수는 없다.<a target="_blank" rel="noopener" href="https://www.newsis.com/view/NISX20260515_0003631439">뉴시스</a></p>
+<p><strong>쟁점:</strong> UGPS는 연결 실적에는 계속 100% 반영되지만 SK가스 주주에게 귀속되는 경제적 몫은 51%이고, 별도법인의 내부 연료매출은 연결에서 중복 제거해야 한다. 동시에 지분매각으로 1.224조원을 선회수했음에도 PF 자금보충과 회사채 보증이 얼마나 줄었는지는 확인되지 않아, “이익은 51%, 위험도 51%”라고 단정할 수 없다.<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a> <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/29/000948/20260529001590/11341.htm">SK가스 타법인 주식 양도 공시</a></p>
+<p><strong>미해결 질문:</strong> 2026년 6월 종결된 주주간계약에 담긴 중요사항 거부권·풋옵션·동반매도권·배당정책과 FI 목표수익률은 무엇인가? PF 약정의 정확한 DSCR·배당차단 조건과 매각 후 자금보충의무 분담은 어떻게 바뀌었는가? UGPS가 2025~2026년 실제 지급한 배당액과 SK가스 수취액은 얼마인가? SK가스의 UGPS 상대 매출 1,054억8,900만원은 연료·서비스별로 어떻게 나뉘고 실제 매출총이익률은 얼마인가? 마지막으로 1.224조원 매각대금은 차입상환·성장투자·주주환원에 각각 얼마씩 배분되는가?</p>
+<h2 id="4-ugps">4. 무엇이 UGPS의 이익을 움직이는가</h2>
+<p><em>가동률, 발전효율, 연료가격, SMP·용량정산, 탄소가격, 규제 및 경쟁을 수익성 민감도와 정상·상승·하락 시나리오로 연결한다.</em></p>
+<h3 id="4-ugps_1">4 무엇이 UGPS의 이익을 움직이는가</h3>
+<p>UGPS의 이익을 가장 짧게 설명하면 <strong>발전량 × 전력 판매가격에서 연료·탄소·정비비를 빼고, 여기에 용량 및 기타 정산을 더한 뒤 금융비용을 차감하는 구조</strong>다(<a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76043&amp;seq=4">KPX 전력시장운영규칙</a>, <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>). 다만 이 발전소는 단순히 “SMP가 오르면 돈을 버는” 자산이 아니다(<a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76043&amp;seq=4">KPX 전력시장운영규칙</a>). 1,212MW의 LNG 설비와 1,171MW의 LPG 설비를 보유한 복합발전소이므로, 어느 연료를 어떤 원가로 확보하는지, 그 원가와 효율을 반영한 변동비가 경쟁 발전기보다 낮은지, KPX가 실제로 얼마나 급전하는지, 발전기가 그 시간에 가용한지가 동시에 이익을 결정한다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/company-outline.html">UGPS 설비 개요</a>, <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2025/08/13/001101/20250813003021/11012.htm">SK가스 2025년 반기보고서</a>).</p>
+<p>2025년 UGPS 순발전량은 5,406GWh, 전력량 단가는 111원/kWh, 매출은 7,600.89억원이었고, 2026년 1분기에는 각각 1,892GWh, 110원/kWh, 2,602.96억원이었다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>). SK가스가 공시한 2025년 발전부문 실적은 매출 7,601억원, 영업이익 1,588억원, 세전이익 1,302억원이었으며, 발전부문은 전체 영업이익의 35% 이상을 차지했다(<a target="_blank" rel="noopener" href="https://file.alphasquare.co.kr/media/pdfs/company-ir/20260209SK%EA%B0%80%EC%8A%A4_25%EB%85%84_4%EB%B6%84%EA%B8%B0%EC%97%B0%EA%B0%84_%EC%82%AC%EC%97%85%EC%8B%A4%EC%A0%81_%EB%B0%9C%ED%91%9C.pdf">SK가스 2025년 연간 실적 자료</a>). 이 수치는 UGPS가 이미 SK가스 이익의 핵심 축이 되었음을 보여주지만, 공시상 ‘발전부문’ 영업이익이 UGPS 개별재무제표와 완전히 같은 범위인지는 확인되지 않았으므로 개별 발전소 이익으로 그대로 등치해서는 안 된다(<a target="_blank" rel="noopener" href="https://file.alphasquare.co.kr/media/pdfs/company-ir/20260209SK%EA%B0%80%EC%8A%A4_25%EB%85%84_4%EB%B6%84%EA%B8%B0%EC%97%B0%EA%B0%84_%EC%82%AC%EC%97%85%EC%8B%A4%EC%A0%81_%EB%B0%9C%ED%91%9C.pdf">SK가스 2025년 연간 실적 자료</a>).</p>
+<h4 id="41-mwh">4.1 운영 민감도: 핵심은 ‘가동시간’보다 ‘팔린 MWh’다</h4>
+<p>UGPS는 거래 전일에 시간대별 공급가능용량을 입찰하고, KPX가 발전기별 변동비 순서에 따라 급전지시를 내리면 전력을 생산해 즉시 판매한다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2025/08/13/001101/20250813003021/11012.htm">SK가스 2025년 반기보고서</a>). 따라서 이익의 첫 번째 변수는 설비가 켜져 있었던 시간이 아니라 실제 급전된 순발전량이다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2025/08/13/001101/20250813003021/11012.htm">SK가스 2025년 반기보고서</a>). 2026년 1분기 공시상 가동시간 기준 평균가동률은 95.4%였지만 순발전량은 1,892GWh였으므로, 높은 기술적 가용성이 곧 정격출력에 가까운 판매를 뜻하지는 않는다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>).</p>
+<p>공시 수치로 계산한 <strong>출력기준 이용률</strong>은 2025년 약 50.3%, 2026년 1분기 약 71.4%라는 분석상 추정치다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>). 여기서 1,212MW 설비의 연간 이용률이 1%포인트 움직이면 발전량은 약 106GWh 변하며, 111원/kWh를 단순 적용한 총 에너지매출 변화는 약 118억원이라는 기계적 민감도가 나온다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/company-outline.html">UGPS 설비 개요</a>, <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>). 이는 연료비와 탄소비용, 용량정산 및 제약정산을 차감하지 않은 <strong>매출 민감도</strong>이지 이익 전망은 아니다(<a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76043&amp;seq=4">KPX 전력시장운영규칙</a>).</p>
+<p>운영 레버리지는 고정비 때문에 비대칭적이라는 것이 분석상 판단이다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>). 발전량이 늘면 에너지매출과 연료 공헌이익이 늘면서 정비 기본료·인건비·터미널 및 배관 관련 고정성 비용과 금융비용이 더 많은 MWh에 분산되지만, 발전량이 줄어도 이 비용들이 같은 폭으로 사라진다고 볼 근거는 없다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>). 정격출력 하루는 약 29.1GWh이고 111원/kWh 기준 총 에너지매출 기회는 약 32.3억원이라는 분석상 상한이지만, 실제 정지 손실은 당시 급전계획과 절감되는 연료비, 용량정산 영향에 따라 이보다 작아진다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/company-outline.html">UGPS 설비 개요</a>, <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>).</p>
+<h4 id="42-lng">4.2 연료와 효율: 절대 LNG 가격보다 ‘상대 변동비’가 중요하다</h4>
+<p>UGPS의 LNG 원재료가격은 2025년 13,390원/GJ에서 2026년 1분기 13,638원/GJ로 상승했다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>). 연료가격 변화가 비용에 미치는 기본식은 <code>순발전량(MWh) × 실제 열소비율(GJ/MWh) × LNG 가격 변화(원/GJ)</code>다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>). 그러나 UGPS 고유 열소비율이 공개되지 않았으므로, 연료가격이 1,000원/GJ 움직일 때 EBITDA가 얼마 변하는지를 공개자료만으로 숫자로 확정할 수 없다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>).</p>
+<p>더 중요한 것은 시장 전체 LNG 가격이 아니라 <strong>UGPS의 MWh당 연료비와 SMP를 결정하는 한계발전기의 비용 사이의 차이</strong>라는 것이 분석상 판단이다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2025/08/13/001101/20250813003021/11012.htm">SK가스 2025년 반기보고서</a>, <a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76043&amp;seq=4">KPX 전력시장운영규칙</a>). LNG 가격이 오르더라도 한계 LNG 발전기의 비용이 SMP에 더 크게 반영되고 UGPS의 효율이나 장기조달 조건이 상대적으로 우월하면 스프레드는 방어될 수 있다는 것이 분석상 추론이다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2025/08/13/001101/20250813003021/11012.htm">SK가스 2025년 반기보고서</a>, <a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76043&amp;seq=4">KPX 전력시장운영규칙</a>). 반대로 SMP가 UGPS 연료비보다 빠르게 하락하거나 조달비 상승이 정산가격에 늦게 반영되면 발전량이 유지돼도 마진은 축소된다는 것이 분석상 추론이다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>, <a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76043&amp;seq=4">KPX 전력시장운영규칙</a>). 2025년 JKM 평균은 12.5달러/MMBtu, 12월은 10.2달러/MMBtu였고, IEA는 2026년 중동 충격으로 세계 LNG 공급의 약 20%가 시장에서 사라졌다고 평가했다(<a target="_blank" rel="noopener" href="https://kesis.keei.re.kr/pdfOpen.es?bid=0019&amp;list_no=2485&amp;seq=1">에너지경제연구원 에너지통계월보</a>, <a target="_blank" rel="noopener" href="https://www.iea.org/news/middle-east-crisis-disrupts-international-natural-gas-markets-and-delays-global-lng-supply-wave">IEA LNG 공급 평가</a>). 이처럼 공급충격은 UGPS의 연료비와 시장 SMP를 동시에 움직일 수 있으므로, 투자자는 LNG 가격만이 아니라 SMP와 UGPS 인도원가의 동행 여부를 함께 봐야 한다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>, <a target="_blank" rel="noopener" href="https://new.kpx.or.kr/menu.es?mid=a10606080400">KPX 연도별 SMP</a>).</p>
+<p>듀얼연료는 상시 수익이 아니라 조건부 보험에 가깝다는 것이 분석상 판단이다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>). 회사는 최고효율 주기기, LNG/LPG 듀얼연료 및 저가 장기 LNG 계약을 수익성의 근거로 제시하지만, 이는 회사 자체 평가이며 구체적인 열소비율과 계약가격은 공개되지 않았다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/">UGPS 홈페이지</a>) ⚠️. 실제로 2026년 1분기 LPG 발전량은 0이었다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>). 또한 경영진은 당시 LNG와 LPG 중 하나를 3일 전에 신고해 당일에는 그 연료만 써야 한다고 설명했으므로, 연료선택권을 실시간 무제약 차익거래로 해석해서는 안 된다(<a target="_blank" rel="noopener" href="https://www.hankyung.com/article/2025030394791">한국경제 인터뷰</a>) ⚠️. LPG 전환의 경제성은 LNG와 LPG의 원/GJ 환산가격뿐 아니라 LPG 운전 시 출력 저하, 효율 차이, 전환 및 신고 제약까지 반영해야 한다는 것이 분석상 판단이다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/company-outline.html">UGPS 설비 개요</a>, <a target="_blank" rel="noopener" href="https://www.hankyung.com/article/2025030394791">한국경제 인터뷰</a>) ⚠️.</p>
+<h4 id="43-smp">4.3 전력가격과 정산: SMP 외 수익을 분리해야 한다</h4>
+<p>일반발전기의 계량전력량은 거래시간별 시장가격(MP), 가용량 및 송전손실계수를 반영해 정산된다(<a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76043&amp;seq=4">KPX 전력시장운영규칙</a>). 2025년 연평균 SMP는 112.73원/kWh였고, 월 가중평균은 5월 125.47원/kWh에서 12월 90.44원/kWh까지 움직였다(<a target="_blank" rel="noopener" href="https://new.kpx.or.kr/menu.es?mid=a10606080400">KPX 연도별 SMP</a>, <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0045&amp;list_no=77084&amp;seq=4">KPX 2025년 전력시장 통계</a>). 2025년 물량 5,406GWh를 고정하면 전력량단가 1원/kWh 변화는 에너지매출 약 54.1억원 변화에 해당하지만, 이는 연료가격과 급전량의 상관관계 및 정산상한을 무시한 단순 민감도다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>).</p>
+<p>UGPS의 매출은 에너지정산만으로 끝나지 않는다. KPX 규칙상 일반발전기 용량정산금은 초기입찰·재선언·실제가용 관련 값의 최소치에 기준용량가격과 지역·시간·성과계수를 결합해 산정되며, 2024년 이후 육지발전기에 적용되는 2025/26년 기준용량가격은 13.71원/kW-h다(<a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76043&amp;seq=4">KPX 전력시장운영규칙</a>, <a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0080&amp;list_no=75433&amp;seq=1">KPX 기준용량가격 공고</a>). 2025년 전체 일반발전기 정산금 2조4,891억원 중 에너지정산은 1조6,601억원, 용량정산은 5,380억원, 보조서비스는 411억원이었다(<a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0045&amp;list_no=77084&amp;seq=4">KPX 2025년 전력시장 통계</a>). 이는 UGPS 개별 수익구성을 뜻하지는 않지만 SMP 하나만으로 일반발전기의 매출을 설명하면 불완전하다는 직접적인 시장 근거다.</p>
+<p>2025년 UGPS 매출 7,600.89억원과 <code>5,406GWh × 111원/kWh</code>로 계산한 에너지매출 약 6,001억원 사이에는 약 1,600억원의 차이가 난다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>). 이 차이에 용량·보조서비스·제약 및 기타 정산과 회계시점 효과가 포함됐을 가능성이 있다는 것은 분석상 추론이며, UGPS 개별 정산명세가 없어 항목별 금액은 미확인이다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>, <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0045&amp;list_no=77084&amp;seq=4">KPX 2025년 전력시장 통계</a>). 투자자는 전력량단가와 순발전량뿐 아니라 용량정산의 가용량·성과계수 및 기타 정산을 별도로 추적해야 한다(<a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76043&amp;seq=4">KPX 전력시장운영규칙</a>).</p>
+<h4 id="44">4.4 탄소 민감도: 비용 상승과 시장가격 전가가 맞물린다</h4>
+<p>제4차 배출권거래제에서 발전부문 유상할당 비율은 2026년 15%, 2027년 20%, 2028년 30%, 2029년 40%, 2030년 50%로 단계적으로 높아진다(<a target="_blank" rel="noopener" href="https://www.me.go.kr/home/web/board/read.do%3Bjsessionid%3DsLv1-ngBDvi1wOuMPxYIkgrnM5rQ6nrDLfqb1CXp.mehome1?boardCategoryId=&amp;boardId=1831130&amp;boardMasterId=1&amp;decorator=&amp;maxIndexPages=10&amp;maxPageItems=10&amp;menuId=286&amp;orgCd=&amp;pagerOffset=10&amp;searchKey=&amp;searchValue=">기후에너지환경부 4기 할당계획</a>). 정부는 같은 기간 시장안정화예비분 제도를 도입해 경기변동에 따라 배출권 공급량을 조절하도록 했다(<a target="_blank" rel="noopener" href="https://niwdc.me.go.kr/home/web/board/read.do%3Bjsessionid%3DwDM0hzBuI1isaMbYlWmHxOliCYorgXKS9EiCPaah.mehome2?boardCategoryId=&amp;boardId=1819720&amp;boardMasterId=713&amp;decorator=&amp;maxIndexPages=10&amp;maxPageItems=6&amp;menuId=10392&amp;orgCd=&amp;pagerOffset=54&amp;searchKey=&amp;searchValue=">기후에너지환경부 배출권시장 계획</a>).</p>
+<p>탄소가격 1만원/tCO2e 변화에 11차 전력수급기본계획의 LNG 평균 배출계수 0.3800tCO2e/MWh와 2025년 UGPS 발전량을 단순 적용하면 총배출비용 민감도는 약 205억원이며, 여기에 실제 유상·부족할당 비율을 곱해야 한다(<a target="_blank" rel="noopener" href="https://kesis.keei.re.kr/boardDownload.es?bid=0027&amp;list_no=2482&amp;seq=1">11차 전력수급기본계획</a>, <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>). 이는 UGPS 고유 배출계수와 무상할당량, 배출권 보유량, SMP를 통한 회수를 반영하지 않은 벤치마크 계산이다(<a target="_blank" rel="noopener" href="https://kesis.keei.re.kr/boardDownload.es?bid=0027&amp;list_no=2482&amp;seq=1">11차 전력수급기본계획</a>). KPX 비용평가위원회는 2025년 말 배출권 열량단가 산정기준을 개정했지만, 공개자료만으로 UGPS가 탄소비용을 입찰변동비나 SMP를 통해 어느 정도 회수하는지는 확정할 수 없다(<a target="_blank" rel="noopener" href="https://www.kpx.or.kr/board.es?act=view&amp;bid=0095&amp;list_no=76582&amp;mid=a10102000000&amp;nPage=1&amp;tag=">KPX 비용평가위원회</a>). 따라서 탄소가격 상승은 무조건 같은 폭의 이익 감소가 아니라 <strong>유상할당 증가로 생기는 직접비용과 시장가격 전가 사이의 순효과</strong>로 봐야 한다(<a target="_blank" rel="noopener" href="https://www.me.go.kr/home/web/board/read.do%3Bjsessionid%3DsLv1-ngBDvi1wOuMPxYIkgrnM5rQ6nrDLfqb1CXp.mehome1?boardCategoryId=&amp;boardId=1831130&amp;boardMasterId=1&amp;decorator=&amp;maxIndexPages=10&amp;maxPageItems=10&amp;menuId=286&amp;orgCd=&amp;pagerOffset=10&amp;searchKey=&amp;searchValue=">기후에너지환경부 4기 할당계획</a>, <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/board.es?act=view&amp;bid=0095&amp;list_no=76582&amp;mid=a10102000000&amp;nPage=1&amp;tag=">KPX 비용평가위원회</a>).</p>
+<h4 id="45">4.5 정비·금융·소유구조: 영업이익과 주주 현금흐름은 다르다</h4>
+<p>계획정비와 비계획정지는 전력량매출을 줄일 뿐 아니라 공급가능용량과 성과계수에도 영향을 줄 수 있다(<a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76043&amp;seq=4">KPX 전력시장운영규칙</a>). 2025년 2분기 UGPS 가동 감소가 SK가스 실적에 영향을 줬다는 증권사 분석이 있었고, 다른 증권사 자료는 4분기 약 한 달의 정비와 SMP 하락을 발전이익 감소 요인으로 지목했다(<a target="_blank" rel="noopener" href="https://www.hanwhawm.com/main/research/main/view.cmd?depth3_id=anls1&amp;seq=64494&amp;templet=default">한화투자증권 분석</a>, <a target="_blank" rel="noopener" href="https://www.imfnsec.com/upload/R_E08/2026/01/%5B07201254%5D_018670.pdf">iM증권 분석</a>) ⚠️. 이 때문에 분기 실적을 해석할 때는 SMP와 연료비 외에 계획·비계획 정지일수, 가스터빈별 가용률, 정비비 및 정비 후 효율 회복을 함께 확인해야 한다(<a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76043&amp;seq=4">KPX 전력시장운영규칙</a>).</p>
+<p>2026년 1분기 말 UGPS 프로젝트금융 실행액은 7,520억원이었고, SK가스는 총사업비 초과분과 운영비 부족분에 대한 자금보충의무를 부담했다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>). UGPS 회사채는 2025년 2월 세 신용평가사에서 AA- 등급을 받았지만, 신용평가 의견은 그 회사채의 신용도가 SK가스 지급보증에 전적으로 의존한다고 평가했다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2025/05/15/001110/20250515002583/11013.htm">SK가스 2025년 1분기 보고서</a>, <a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20250211-19.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 의견</a>). 따라서 <code>EBITDA → 세금·유지보수 CAPEX·운전자본 → CFADS → 이자·원금·준비금 → 배당</code>의 순서로 봐야 하며, 영업이익 증가가 같은 규모의 배당 증가로 이어진다고 가정할 수 없다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>). PF 금리, 원금상환 일정, DSCR 및 배당제한이 공개되지 않아 CFADS에서 지분현금흐름으로 넘어가는 정확한 비율은 미확인이다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>).</p>
+<p>SK가스는 2026년 4월 UGPS 보통주 49%를 1조2,242억원에 처분하기로 결정했고, 거래는 2026년 6월 말 종결됐다는 보도가 나왔다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/04/03/001520/20260403002953/11341.htm">SK가스 주요사항보고서</a>, <a target="_blank" rel="noopener" href="https://www.fnnews.com/news/202606301614409037">파이낸셜뉴스 거래종결 보도</a>). 거래 후 경제적 지분을 단순히 약 51%로 보면 향후 UGPS 순이익과 배당의 SK가스 귀속분도 기계적으로 약 절반으로 낮아진다는 것이 분석상 추론이다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/04/03/001520/20260403002953/11341.htm">SK가스 주요사항보고서</a>). 다만 연결 영업이익 유지 여부, 비지배지분 손익, 우선배당 및 특별동의권은 최종 주주간계약과 후속 연결공시로 확인해야 한다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/04/03/001520/20260403002953/11341.htm">SK가스 주요사항보고서</a>).</p>
+<h4 id="46">4.6 정책 민감도와 세 가지 시나리오</h4>
+<p>11차 전력수급기본계획은 LNG 발전량 비중을 2023년 26.8%에서 2038년 10.6%로 낮추는 경로를 제시한다(<a target="_blank" rel="noopener" href="https://kesis.keei.re.kr/boardDownload.es?bid=0027&amp;list_no=2482&amp;seq=1">11차 전력수급기본계획</a>). 이는 장기 평균 급전량에 하방 압력을 줄 수 있지만, 공개된 UGPS 자료만으로 재생에너지 변동성에 대응하는 예비력·보조서비스 가치가 그 하방을 얼마나 상쇄할지는 계량할 수 없다(<a target="_blank" rel="noopener" href="https://kesis.keei.re.kr/boardDownload.es?bid=0027&amp;list_no=2482&amp;seq=1">11차 전력수급기본계획</a>, <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0045&amp;list_no=77084&amp;seq=4">KPX 2025년 전력시장 통계</a>). 울산 분산에너지특구가 전력 직접공급 PPA와 규제·요금 특례를 허용한다는 회사 자료는 시장외 수익화 가능성을 제시하지만, UGPS가 체결한 확정 PPA는 공개자료에서 확인되지 않았다(<a target="_blank" rel="noopener" href="https://file.alphasquare.co.kr/media/pdfs/company-ir/20260209SK%EA%B0%80%EC%8A%A4_25%EB%85%84_4%EB%B6%84%EA%B8%B0%EC%97%B0%EA%B0%84_%EC%82%AC%EC%97%85%EC%8B%A4%EC%A0%81_%EB%B0%9C%ED%91%9C.pdf">SK가스 2025년 연간 실적 자료</a>) ⚠️.</p>
+<p>아래 범위는 회사의 공식 전망이 아니라 2025년 실적과 2026년 1분기 관찰치를 기준점으로 삼은 <strong>방향성·매개변수형 분석 시나리오</strong>다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>, <a target="_blank" rel="noopener" href="https://file.alphasquare.co.kr/media/pdfs/company-ir/20260209SK%EA%B0%80%EC%8A%A4_25%EB%85%84_4%EB%B6%84%EA%B8%B0%EC%97%B0%EA%B0%84_%EC%82%AC%EC%97%85%EC%8B%A4%EC%A0%81_%EB%B0%9C%ED%91%9C.pdf">SK가스 2025년 연간 실적 자료</a>). 실제 열소비율, 정비일수, 탄소비용 회수율 및 PF 조건이 공개되지 않았으므로 영업이익 숫자 예측은 제시하지 않는다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>, <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/board.es?act=view&amp;bid=0095&amp;list_no=76582&amp;mid=a10102000000&amp;nPage=1&amp;tag=">KPX 비용평가위원회</a>).</p>
+<table>
+<thead>
+<tr>
+<th>시나리오</th>
+<th>분석 가정</th>
+<th>UGPS 이익 방향</th>
+<th>SK가스 관점</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>정상</td>
+<td>출력기준 이용률 55~70%, 전력량단가 105~120원/kWh, LNG 인도가격 13,000~14,500원/GJ, 정상 계획정비와 LNG 중심 운전을 가정한다. 범위의 기준점은 2025년 발전량 5,406GWh·단가 111원/kWh와 2026년 1분기 발전량 1,892GWh·단가 110원/kWh·LNG 13,638원/GJ다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>).</td>
+<td>2025년 발전부문 영업이익 1,588억원을 기준축으로 보되 급전량과 스프레드에 따라 상하 변동한다(<a target="_blank" rel="noopener" href="https://file.alphasquare.co.kr/media/pdfs/company-ir/20260209SK%EA%B0%80%EC%8A%A4_25%EB%85%84_4%EB%B6%84%EA%B8%B0%EC%97%B0%EA%B0%84_%EC%82%AC%EC%97%85%EC%8B%A4%EC%A0%81_%EB%B0%9C%ED%91%9C.pdf">SK가스 2025년 연간 실적 자료</a>).</td>
+<td>49% 매각 후에는 UGPS 총이익과 SK가스 지배주주 귀속이익을 분리해야 한다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/04/03/001520/20260403002953/11341.htm">SK가스 주요사항보고서</a>).</td>
+</tr>
+<tr>
+<td>상승</td>
+<td>출력기준 이용률 70~80%, SMP가 UGPS 연료원가보다 빠르게 상승하는 스프레드 확대, 95% 이상의 기술 가용성, 경제성 있는 경우의 LPG 전환을 가정한다. 95.4%는 2026년 1분기 가동시간 기준 관찰치이고 LPG 실제 발전은 같은 분기 0이었다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>).</td>
+<td>이용률 1%포인트당 발전량 약 106GWh, 111원/kWh 기준 총 에너지매출 약 118억원이 늘어나는 기계적 레버리지가 작동하지만 순이익 증분은 열소비율 없이는 계산할 수 없다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/company-outline.html">UGPS 설비 개요</a>, <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>).</td>
+<td>배당여력은 커질 수 있으나, 약 49%의 경제적 몫이 신규 주주에게 귀속된다는 분석상 추론을 반영해야 한다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/04/03/001520/20260403002953/11341.htm">SK가스 주요사항보고서</a>).</td>
+</tr>
+<tr>
+<td>하락</td>
+<td>출력기준 이용률 35~50%, SMP가 연료원가보다 빠르게 하락하거나 연료충격의 정산 반영이 지연되는 경우, 30일 이상의 장기정지, 유상할당 확대와 PF 상환압박을 가정한다. 발전부문 유상할당은 2026년 15%에서 2030년 50%로 상승한다(<a target="_blank" rel="noopener" href="https://www.me.go.kr/home/web/board/read.do%3Bjsessionid%3DsLv1-ngBDvi1wOuMPxYIkgrnM5rQ6nrDLfqb1CXp.mehome1?boardCategoryId=&amp;boardId=1831130&amp;boardMasterId=1&amp;decorator=&amp;maxIndexPages=10&amp;maxPageItems=10&amp;menuId=286&amp;orgCd=&amp;pagerOffset=10&amp;searchKey=&amp;searchValue=">기후에너지환경부 4기 할당계획</a>).</td>
+<td>매출 감소보다 EBITDA와 지분현금흐름 감소율이 더 커질 수 있다는 분석상 추론이다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>). 정격상 30일의 총 에너지매출 기회는 약 970억원이지만 실제 손실은 당시 급전률·연료절감·용량정산에 따라 크게 달라진다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/company-outline.html">UGPS 설비 개요</a>, <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>).</td>
+<td>낮은 CFADS에도 PF와 보증 관련 청구가 우선하며, SK가스의 운영비 부족분 자금보충의무가 실제로 작동할 가능성을 점검해야 한다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>).</td>
+</tr>
+</tbody>
+</table>
+<h4 id="47">4.7 투자자 모니터링 대시보드</h4>
+<table>
+<thead>
+<tr>
+<th>주기</th>
+<th>지표</th>
+<th>해석 기준</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>월간</td>
+<td>KPX 육지 SMP의 평균·시간대 분포와 UGPS가 발전한 시간대의 포착가격</td>
+<td>2025년 SMP가 월 90.44~125.47원/kWh 범위에서 움직였으므로 단순 연평균보다 실제 발전시간의 가격이 중요하다(<a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0045&amp;list_no=77084&amp;seq=4">KPX 2025년 전력시장 통계</a>).</td>
+</tr>
+<tr>
+<td>월간</td>
+<td>순발전량과 출력기준 이용률, 가동시간 기준 가동률</td>
+<td>2026년 1분기 가동시간 가동률은 95.4%였지만 순발전량은 1,892GWh였으므로 기술 가용성과 경제급전을 병기한다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>).</td>
+</tr>
+<tr>
+<td>월간</td>
+<td>JKM, LPG CP, 환율과 UGPS 공시 LNG 원/GJ·LPG 원/톤</td>
+<td>UGPS LNG 원재료가격은 2025년 13,390원/GJ에서 2026년 1분기 13,638원/GJ로 변했으므로 시장지표가 실제 인도원가에 반영되는 시차를 본다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>).</td>
+</tr>
+<tr>
+<td>월간</td>
+<td>배출권 가격·유상경매 낙찰가와 KPX 배출권 열량단가</td>
+<td>유상할당률 상승과 비용평가 반영을 함께 봐야 순탄소비용 방향을 판단할 수 있다(<a target="_blank" rel="noopener" href="https://www.me.go.kr/home/web/board/read.do%3Bjsessionid%3DsLv1-ngBDvi1wOuMPxYIkgrnM5rQ6nrDLfqb1CXp.mehome1?boardCategoryId=&amp;boardId=1831130&amp;boardMasterId=1&amp;decorator=&amp;maxIndexPages=10&amp;maxPageItems=10&amp;menuId=286&amp;orgCd=&amp;pagerOffset=10&amp;searchKey=&amp;searchValue=">기후에너지환경부 4기 할당계획</a>, <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/board.es?act=view&amp;bid=0095&amp;list_no=76582&amp;mid=a10102000000&amp;nPage=1&amp;tag=">KPX 비용평가위원회</a>).</td>
+</tr>
+<tr>
+<td>분기</td>
+<td>UGPS 매출, 전력량단가, 순발전량, 생산능력 및 발전부문 영업·세전이익</td>
+<td>2025년 UGPS 매출은 7,600.89억원이었고 SK가스 발전부문 영업이익은 1,588억원이었으므로 UGPS 개별 매출과 부문 이익 범위를 분리한다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>, <a target="_blank" rel="noopener" href="https://file.alphasquare.co.kr/media/pdfs/company-ir/20260209SK%EA%B0%80%EC%8A%A4_25%EB%85%84_4%EB%B6%84%EA%B8%B0%EC%97%B0%EA%B0%84_%EC%82%AC%EC%97%85%EC%8B%A4%EC%A0%81_%EB%B0%9C%ED%91%9C.pdf">SK가스 2025년 연간 실적 자료</a>).</td>
+</tr>
+<tr>
+<td>분기</td>
+<td>LNG/LPG 사용량, 연료전환 횟수, 실제 열소비율 및 정비일수</td>
+<td>2026년 1분기 LPG 발전량은 0이었으므로 옵션 가치와 실제 행사 수익을 구분한다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>).</td>
+</tr>
+<tr>
+<td>분기</td>
+<td>PF 잔액·이자율·DSCR·상환액·배당제한과 SK가스 보증·자금보충 잔액</td>
+<td>2026년 1분기 PF 실행액은 7,520억원이고 SK가스의 운영비 부족분 자금보충의무가 공시돼 있어 영업이익과 배당가능 현금의 차이를 확인한다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>).</td>
+</tr>
+<tr>
+<td>이벤트</td>
+<td>49% 지분매각의 연결·비지배지분 회계, 확정 PPA, 후속 전력시장 규칙과 전력수급기본계획</td>
+<td>지분매각 대금은 1조2,242억원이며 장기 LNG 발전비중은 2038년 10.6% 경로로 제시돼 있어, 단기 유동성 유입과 장기 급전환경을 동시에 본다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/04/03/001520/20260403002953/11341.htm">SK가스 주요사항보고서</a>, <a target="_blank" rel="noopener" href="https://kesis.keei.re.kr/boardDownload.es?bid=0027&amp;list_no=2482&amp;seq=1">11차 전력수급기본계획</a>).</td>
+</tr>
+</tbody>
+</table>
+<p><strong>쟁점:</strong> 가장 큰 분석 오류는 ‘가동률’, ‘SMP’, ‘발전부문 영업이익’을 각각 하나의 확정 지표처럼 사용하는 것이다. 가동시간 기준 95.4%와 출력기준 약 71.4%는 서로 다른 현상을 측정하고, 에너지정산 외에 용량·보조서비스 정산이 존재하며, 49% 지분매각 후에는 연결 영업이익과 SK가스 지배주주 귀속이익도 갈라질 수 있다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>, <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0045&amp;list_no=77084&amp;seq=4">KPX 2025년 전력시장 통계</a>, <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/04/03/001520/20260403002953/11341.htm">SK가스 주요사항보고서</a>). 따라서 UGPS를 평가할 때는 <code>순발전량 → 포착가격·기타 정산 → 연료·탄소 스프레드 → 정비·고정비 → CFADS·부채상환 → SK가스 귀속분</code>의 다단계 브리지로 봐야 한다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>, <a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76043&amp;seq=4">KPX 전력시장운영규칙</a>).</p>
+<p><strong>미해결 질문:</strong> UGPS 고유 열소비율과 경쟁 발전기 대비 원/kWh 비용우위는 얼마인가; 2025년 매출 7,601억원의 에너지·용량·보조서비스·제약·기타 정산별 분해는 무엇인가; LNG 장기계약의 가격지수·take-or-pay와 LPG 전환 임계스프레드는 무엇인가; UGPS 개별 무상할당량과 탄소비용의 SMP·변동비 회수율은 얼마인가; PF 금리·상환일정·DSCR·배당제한은 무엇인가; 49% 매각 후 주주간계약의 우선배당·거부권과 연결 판단은 어떻게 달라지는가(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>, <a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76043&amp;seq=4">KPX 전력시장운영규칙</a>, <a target="_blank" rel="noopener" href="https://www.me.go.kr/home/web/board/read.do%3Bjsessionid%3DsLv1-ngBDvi1wOuMPxYIkgrnM5rQ6nrDLfqb1CXp.mehome1?boardCategoryId=&amp;boardId=1831130&amp;boardMasterId=1&amp;decorator=&amp;maxIndexPages=10&amp;maxPageItems=10&amp;menuId=286&amp;orgCd=&amp;pagerOffset=10&amp;searchKey=&amp;searchValue=">기후에너지환경부 4기 할당계획</a>, <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/04/03/001520/20260403002953/11341.htm">SK가스 주요사항보고서</a>).</p>
+<h3 id="4-ugps_2">4 무엇이 UGPS의 이익을 움직이는가</h3>
+<p>UGPS의 이익을 가장 짧게 설명하면 <strong>발전량 × 전력 판매가격에서 연료·탄소·정비비를 빼고, 여기에 용량 및 기타 정산을 더한 뒤 금융비용을 차감하는 구조</strong>다(<a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76043&amp;seq=4">KPX 전력시장운영규칙</a>, <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>). 다만 이 발전소는 단순히 “SMP가 오르면 돈을 버는” 자산이 아니다(<a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76043&amp;seq=4">KPX 전력시장운영규칙</a>). 1,212MW의 LNG 설비와 1,171MW의 LPG 설비를 보유한 복합발전소이므로, 어느 연료를 어떤 원가로 확보하는지, 그 원가와 효율을 반영한 변동비가 경쟁 발전기보다 낮은지, KPX가 실제로 얼마나 급전하는지, 발전기가 그 시간에 가용한지가 동시에 이익을 결정한다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/company-outline.html">UGPS 설비 개요</a>, <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2025/08/13/001101/20250813003021/11012.htm">SK가스 2025년 반기보고서</a>).</p>
+<p>2025년 UGPS 순발전량은 5,406GWh, 전력량 단가는 111원/kWh, 매출은 7,600.89억원이었고, 2026년 1분기에는 각각 1,892GWh, 110원/kWh, 2,602.96억원이었다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>). SK가스가 공시한 2025년 발전부문 실적은 매출 7,601억원, 영업이익 1,588억원, 세전이익 1,302억원이었으며, 발전부문은 전체 영업이익의 35% 이상을 차지했다(<a target="_blank" rel="noopener" href="https://file.alphasquare.co.kr/media/pdfs/company-ir/20260209SK%EA%B0%80%EC%8A%A4_25%EB%85%84_4%EB%B6%84%EA%B8%B0%EC%97%B0%EA%B0%84_%EC%82%AC%EC%97%85%EC%8B%A4%EC%A0%81_%EB%B0%9C%ED%91%9C.pdf">SK가스 2025년 연간 실적 자료</a>). 이 수치는 UGPS가 이미 SK가스 이익의 핵심 축이 되었음을 보여주지만, 공시상 ‘발전부문’ 영업이익이 UGPS 개별재무제표와 완전히 같은 범위인지는 확인되지 않았으므로 개별 발전소 이익으로 그대로 등치해서는 안 된다(<a target="_blank" rel="noopener" href="https://file.alphasquare.co.kr/media/pdfs/company-ir/20260209SK%EA%B0%80%EC%8A%A4_25%EB%85%84_4%EB%B6%84%EA%B8%B0%EC%97%B0%EA%B0%84_%EC%82%AC%EC%97%85%EC%8B%A4%EC%A0%81_%EB%B0%9C%ED%91%9C.pdf">SK가스 2025년 연간 실적 자료</a>).</p>
+<h4 id="41-mwh_1">4.1 운영 민감도: 핵심은 ‘가동시간’보다 ‘팔린 MWh’다</h4>
+<p>UGPS는 거래 전일에 시간대별 공급가능용량을 입찰하고, KPX가 발전기별 변동비 순서에 따라 급전지시를 내리면 전력을 생산해 즉시 판매한다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2025/08/13/001101/20250813003021/11012.htm">SK가스 2025년 반기보고서</a>). 따라서 이익의 첫 번째 변수는 설비가 켜져 있었던 시간이 아니라 실제 급전된 순발전량이다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2025/08/13/001101/20250813003021/11012.htm">SK가스 2025년 반기보고서</a>). 2026년 1분기 공시상 가동시간 기준 평균가동률은 95.4%였지만 순발전량은 1,892GWh였으므로, 높은 기술적 가용성이 곧 정격출력에 가까운 판매를 뜻하지는 않는다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>).</p>
+<p>공시 수치로 계산한 <strong>출력기준 이용률</strong>은 2025년 약 50.3%, 2026년 1분기 약 71.4%라는 분석상 추정치다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>). 여기서 1,212MW 설비의 연간 이용률이 1%포인트 움직이면 발전량은 약 106GWh 변하며, 111원/kWh를 단순 적용한 총 에너지매출 변화는 약 118억원이라는 기계적 민감도가 나온다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/company-outline.html">UGPS 설비 개요</a>, <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>). 이는 연료비와 탄소비용, 용량정산 및 제약정산을 차감하지 않은 <strong>매출 민감도</strong>이지 이익 전망은 아니다(<a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76043&amp;seq=4">KPX 전력시장운영규칙</a>).</p>
+<p>운영 레버리지는 고정비 때문에 비대칭적이라는 것이 분석상 판단이다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>). 발전량이 늘면 에너지매출과 연료 공헌이익이 늘면서 정비 기본료·인건비·터미널 및 배관 관련 고정성 비용과 금융비용이 더 많은 MWh에 분산되지만, 발전량이 줄어도 이 비용들이 같은 폭으로 사라진다고 볼 근거는 없다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>). 정격출력 하루는 약 29.1GWh이고 111원/kWh 기준 총 에너지매출 기회는 약 32.3억원이라는 분석상 상한이지만, 실제 정지 손실은 당시 급전계획과 절감되는 연료비, 용량정산 영향에 따라 이보다 작아진다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/company-outline.html">UGPS 설비 개요</a>, <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>).</p>
+<h4 id="42-lng_1">4.2 연료와 효율: 절대 LNG 가격보다 ‘상대 변동비’가 중요하다</h4>
+<p>UGPS의 LNG 원재료가격은 2025년 13,390원/GJ에서 2026년 1분기 13,638원/GJ로 상승했다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>). 연료가격 변화가 비용에 미치는 기본식은 <code>순발전량(MWh) × 실제 열소비율(GJ/MWh) × LNG 가격 변화(원/GJ)</code>다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>). 그러나 UGPS 고유 열소비율이 공개되지 않았으므로, 연료가격이 1,000원/GJ 움직일 때 EBITDA가 얼마 변하는지를 공개자료만으로 숫자로 확정할 수 없다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>).</p>
+<p>더 중요한 것은 시장 전체 LNG 가격이 아니라 <strong>UGPS의 MWh당 연료비와 SMP를 결정하는 한계발전기의 비용 사이의 차이</strong>라는 것이 분석상 판단이다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2025/08/13/001101/20250813003021/11012.htm">SK가스 2025년 반기보고서</a>, <a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76043&amp;seq=4">KPX 전력시장운영규칙</a>). LNG 가격이 오르더라도 한계 LNG 발전기의 비용이 SMP에 더 크게 반영되고 UGPS의 효율이나 장기조달 조건이 상대적으로 우월하면 스프레드는 방어될 수 있다는 것이 분석상 추론이다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2025/08/13/001101/20250813003021/11012.htm">SK가스 2025년 반기보고서</a>, <a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76043&amp;seq=4">KPX 전력시장운영규칙</a>). 반대로 SMP가 UGPS 연료비보다 빠르게 하락하거나 조달비 상승이 정산가격에 늦게 반영되면 발전량이 유지돼도 마진은 축소된다는 것이 분석상 추론이다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>, <a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76043&amp;seq=4">KPX 전력시장운영규칙</a>). 2025년 JKM 평균은 12.5달러/MMBtu, 12월은 10.2달러/MMBtu였고, IEA는 2026년 중동 충격으로 세계 LNG 공급의 약 20%가 시장에서 사라졌다고 평가했다(<a target="_blank" rel="noopener" href="https://kesis.keei.re.kr/pdfOpen.es?bid=0019&amp;list_no=2485&amp;seq=1">에너지경제연구원 에너지통계월보</a>, <a target="_blank" rel="noopener" href="https://www.iea.org/news/middle-east-crisis-disrupts-international-natural-gas-markets-and-delays-global-lng-supply-wave">IEA LNG 공급 평가</a>). 이처럼 공급충격은 UGPS의 연료비와 시장 SMP를 동시에 움직일 수 있으므로, 투자자는 LNG 가격만이 아니라 SMP와 UGPS 인도원가의 동행 여부를 함께 봐야 한다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>, <a target="_blank" rel="noopener" href="https://new.kpx.or.kr/menu.es?mid=a10606080400">KPX 연도별 SMP</a>).</p>
+<p>듀얼연료는 상시 수익이 아니라 조건부 보험에 가깝다는 것이 분석상 판단이다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>). 회사는 최고효율 주기기, LNG/LPG 듀얼연료 및 저가 장기 LNG 계약을 수익성의 근거로 제시하지만, 이는 회사 자체 평가이며 구체적인 열소비율과 계약가격은 공개되지 않았다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/">UGPS 홈페이지</a>) ⚠️. 실제로 2026년 1분기 LPG 발전량은 0이었다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>). 또한 경영진은 당시 LNG와 LPG 중 하나를 3일 전에 신고해 당일에는 그 연료만 써야 한다고 설명했으므로, 연료선택권을 실시간 무제약 차익거래로 해석해서는 안 된다(<a target="_blank" rel="noopener" href="https://www.hankyung.com/article/2025030394791">한국경제 인터뷰</a>) ⚠️. LPG 전환의 경제성은 LNG와 LPG의 원/GJ 환산가격뿐 아니라 LPG 운전 시 출력 저하, 효율 차이, 전환 및 신고 제약까지 반영해야 한다는 것이 분석상 판단이다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/company-outline.html">UGPS 설비 개요</a>, <a target="_blank" rel="noopener" href="https://www.hankyung.com/article/2025030394791">한국경제 인터뷰</a>) ⚠️.</p>
+<h4 id="43-smp_1">4.3 전력가격과 정산: SMP 외 수익을 분리해야 한다</h4>
+<p>일반발전기의 계량전력량은 거래시간별 시장가격(MP), 가용량 및 송전손실계수를 반영해 정산된다(<a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76043&amp;seq=4">KPX 전력시장운영규칙</a>). 2025년 연평균 SMP는 112.73원/kWh였고, 월 가중평균은 5월 125.47원/kWh에서 12월 90.44원/kWh까지 움직였다(<a target="_blank" rel="noopener" href="https://new.kpx.or.kr/menu.es?mid=a10606080400">KPX 연도별 SMP</a>, <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0045&amp;list_no=77084&amp;seq=4">KPX 2025년 전력시장 통계</a>). 2025년 물량 5,406GWh를 고정하면 전력량단가 1원/kWh 변화는 에너지매출 약 54.1억원 변화에 해당하지만, 이는 연료가격과 급전량의 상관관계 및 정산상한을 무시한 단순 민감도다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>).</p>
+<p>UGPS의 매출은 에너지정산만으로 끝나지 않는다. KPX 규칙상 일반발전기 용량정산금은 초기입찰·재선언·실제가용 관련 값의 최소치에 기준용량가격과 지역·시간·성과계수를 결합해 산정되며, 2024년 이후 육지발전기에 적용되는 2025/26년 기준용량가격은 13.71원/kW-h다(<a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76043&amp;seq=4">KPX 전력시장운영규칙</a>, <a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0080&amp;list_no=75433&amp;seq=1">KPX 기준용량가격 공고</a>). 2025년 전체 일반발전기 정산금 2조4,891억원 중 에너지정산은 1조6,601억원, 용량정산은 5,380억원, 보조서비스는 411억원이었다(<a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0045&amp;list_no=77084&amp;seq=4">KPX 2025년 전력시장 통계</a>). 이는 UGPS 개별 수익구성을 뜻하지는 않지만 SMP 하나만으로 일반발전기의 매출을 설명하면 불완전하다는 직접적인 시장 근거다.</p>
+<p>2025년 UGPS 매출 7,600.89억원과 <code>5,406GWh × 111원/kWh</code>로 계산한 에너지매출 약 6,001억원 사이에는 약 1,600억원의 차이가 난다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>). 이 차이에 용량·보조서비스·제약 및 기타 정산과 회계시점 효과가 포함됐을 가능성이 있다는 것은 분석상 추론이며, UGPS 개별 정산명세가 없어 항목별 금액은 미확인이다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>, <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0045&amp;list_no=77084&amp;seq=4">KPX 2025년 전력시장 통계</a>). 투자자는 전력량단가와 순발전량뿐 아니라 용량정산의 가용량·성과계수 및 기타 정산을 별도로 추적해야 한다(<a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76043&amp;seq=4">KPX 전력시장운영규칙</a>).</p>
+<h4 id="44_1">4.4 탄소 민감도: 비용 상승과 시장가격 전가가 맞물린다</h4>
+<p>제4차 배출권거래제에서 발전부문 유상할당 비율은 2026년 15%, 2027년 20%, 2028년 30%, 2029년 40%, 2030년 50%로 단계적으로 높아진다(<a target="_blank" rel="noopener" href="https://www.me.go.kr/home/web/board/read.do%3Bjsessionid%3DsLv1-ngBDvi1wOuMPxYIkgrnM5rQ6nrDLfqb1CXp.mehome1?boardCategoryId=&amp;boardId=1831130&amp;boardMasterId=1&amp;decorator=&amp;maxIndexPages=10&amp;maxPageItems=10&amp;menuId=286&amp;orgCd=&amp;pagerOffset=10&amp;searchKey=&amp;searchValue=">기후에너지환경부 4기 할당계획</a>). 정부는 같은 기간 시장안정화예비분 제도를 도입해 경기변동에 따라 배출권 공급량을 조절하도록 했다(<a target="_blank" rel="noopener" href="https://niwdc.me.go.kr/home/web/board/read.do%3Bjsessionid%3DwDM0hzBuI1isaMbYlWmHxOliCYorgXKS9EiCPaah.mehome2?boardCategoryId=&amp;boardId=1819720&amp;boardMasterId=713&amp;decorator=&amp;maxIndexPages=10&amp;maxPageItems=6&amp;menuId=10392&amp;orgCd=&amp;pagerOffset=54&amp;searchKey=&amp;searchValue=">기후에너지환경부 배출권시장 계획</a>).</p>
+<p>탄소가격 1만원/tCO2e 변화에 11차 전력수급기본계획의 LNG 평균 배출계수 0.3800tCO2e/MWh와 2025년 UGPS 발전량을 단순 적용하면 총배출비용 민감도는 약 205억원이며, 여기에 실제 유상·부족할당 비율을 곱해야 한다(<a target="_blank" rel="noopener" href="https://kesis.keei.re.kr/boardDownload.es?bid=0027&amp;list_no=2482&amp;seq=1">11차 전력수급기본계획</a>, <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>). 이는 UGPS 고유 배출계수와 무상할당량, 배출권 보유량, SMP를 통한 회수를 반영하지 않은 벤치마크 계산이다(<a target="_blank" rel="noopener" href="https://kesis.keei.re.kr/boardDownload.es?bid=0027&amp;list_no=2482&amp;seq=1">11차 전력수급기본계획</a>). KPX 비용평가위원회는 2025년 말 배출권 열량단가 산정기준을 개정했지만, 공개자료만으로 UGPS가 탄소비용을 입찰변동비나 SMP를 통해 어느 정도 회수하는지는 확정할 수 없다(<a target="_blank" rel="noopener" href="https://www.kpx.or.kr/board.es?act=view&amp;bid=0095&amp;list_no=76582&amp;mid=a10102000000&amp;nPage=1&amp;tag=">KPX 비용평가위원회</a>). 따라서 탄소가격 상승은 무조건 같은 폭의 이익 감소가 아니라 <strong>유상할당 증가로 생기는 직접비용과 시장가격 전가 사이의 순효과</strong>로 봐야 한다(<a target="_blank" rel="noopener" href="https://www.me.go.kr/home/web/board/read.do%3Bjsessionid%3DsLv1-ngBDvi1wOuMPxYIkgrnM5rQ6nrDLfqb1CXp.mehome1?boardCategoryId=&amp;boardId=1831130&amp;boardMasterId=1&amp;decorator=&amp;maxIndexPages=10&amp;maxPageItems=10&amp;menuId=286&amp;orgCd=&amp;pagerOffset=10&amp;searchKey=&amp;searchValue=">기후에너지환경부 4기 할당계획</a>, <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/board.es?act=view&amp;bid=0095&amp;list_no=76582&amp;mid=a10102000000&amp;nPage=1&amp;tag=">KPX 비용평가위원회</a>).</p>
+<h4 id="45_1">4.5 정비·금융·소유구조: 영업이익과 주주 현금흐름은 다르다</h4>
+<p>계획정비와 비계획정지는 전력량매출을 줄일 뿐 아니라 공급가능용량과 성과계수에도 영향을 줄 수 있다(<a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76043&amp;seq=4">KPX 전력시장운영규칙</a>). 2025년 2분기 UGPS 가동 감소가 SK가스 실적에 영향을 줬다는 증권사 분석이 있었고, 다른 증권사 자료는 4분기 약 한 달의 정비와 SMP 하락을 발전이익 감소 요인으로 지목했다(<a target="_blank" rel="noopener" href="https://www.hanwhawm.com/main/research/main/view.cmd?depth3_id=anls1&amp;seq=64494&amp;templet=default">한화투자증권 분석</a>, <a target="_blank" rel="noopener" href="https://www.imfnsec.com/upload/R_E08/2026/01/%5B07201254%5D_018670.pdf">iM증권 분석</a>) ⚠️. 이 때문에 분기 실적을 해석할 때는 SMP와 연료비 외에 계획·비계획 정지일수, 가스터빈별 가용률, 정비비 및 정비 후 효율 회복을 함께 확인해야 한다(<a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76043&amp;seq=4">KPX 전력시장운영규칙</a>).</p>
+<p>2026년 1분기 말 UGPS 프로젝트금융 실행액은 7,520억원이었고, SK가스는 총사업비 초과분과 운영비 부족분에 대한 자금보충의무를 부담했다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>). UGPS 회사채는 2025년 2월 세 신용평가사에서 AA- 등급을 받았지만, 신용평가 의견은 그 회사채의 신용도가 SK가스 지급보증에 전적으로 의존한다고 평가했다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2025/05/15/001110/20250515002583/11013.htm">SK가스 2025년 1분기 보고서</a>, <a target="_blank" rel="noopener" href="https://m.kisrating.com/fileDown.do?fileName=rs20250211-19.pdf&amp;gubun=2&amp;menuCd=R8">한국신용평가 의견</a>). 따라서 <code>EBITDA → 세금·유지보수 CAPEX·운전자본 → CFADS → 이자·원금·준비금 → 배당</code>의 순서로 봐야 하며, 영업이익 증가가 같은 규모의 배당 증가로 이어진다고 가정할 수 없다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>). PF 금리, 원금상환 일정, DSCR 및 배당제한이 공개되지 않아 CFADS에서 지분현금흐름으로 넘어가는 정확한 비율은 미확인이다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>).</p>
+<p>SK가스는 2026년 4월 UGPS 보통주 49%를 1조2,242억원에 처분하기로 결정했고, 거래는 2026년 6월 말 종결됐다는 보도가 나왔다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/04/03/001520/20260403002953/11341.htm">SK가스 주요사항보고서</a>, <a target="_blank" rel="noopener" href="https://www.fnnews.com/news/202606301614409037">파이낸셜뉴스 거래종결 보도</a>). 거래 후 경제적 지분을 단순히 약 51%로 보면 향후 UGPS 순이익과 배당의 SK가스 귀속분도 기계적으로 약 절반으로 낮아진다는 것이 분석상 추론이다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/04/03/001520/20260403002953/11341.htm">SK가스 주요사항보고서</a>). 다만 연결 영업이익 유지 여부, 비지배지분 손익, 우선배당 및 특별동의권은 최종 주주간계약과 후속 연결공시로 확인해야 한다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/04/03/001520/20260403002953/11341.htm">SK가스 주요사항보고서</a>).</p>
+<h4 id="46_1">4.6 정책 민감도와 세 가지 시나리오</h4>
+<p>11차 전력수급기본계획은 LNG 발전량 비중을 2023년 26.8%에서 2038년 10.6%로 낮추는 경로를 제시한다(<a target="_blank" rel="noopener" href="https://kesis.keei.re.kr/boardDownload.es?bid=0027&amp;list_no=2482&amp;seq=1">11차 전력수급기본계획</a>). 이는 장기 평균 급전량에 하방 압력을 줄 수 있지만, 공개된 UGPS 자료만으로 재생에너지 변동성에 대응하는 예비력·보조서비스 가치가 그 하방을 얼마나 상쇄할지는 계량할 수 없다(<a target="_blank" rel="noopener" href="https://kesis.keei.re.kr/boardDownload.es?bid=0027&amp;list_no=2482&amp;seq=1">11차 전력수급기본계획</a>, <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0045&amp;list_no=77084&amp;seq=4">KPX 2025년 전력시장 통계</a>). 울산 분산에너지특구가 전력 직접공급 PPA와 규제·요금 특례를 허용한다는 회사 자료는 시장외 수익화 가능성을 제시하지만, UGPS가 체결한 확정 PPA는 공개자료에서 확인되지 않았다(<a target="_blank" rel="noopener" href="https://file.alphasquare.co.kr/media/pdfs/company-ir/20260209SK%EA%B0%80%EC%8A%A4_25%EB%85%84_4%EB%B6%84%EA%B8%B0%EC%97%B0%EA%B0%84_%EC%82%AC%EC%97%85%EC%8B%A4%EC%A0%81_%EB%B0%9C%ED%91%9C.pdf">SK가스 2025년 연간 실적 자료</a>) ⚠️.</p>
+<p>아래 범위는 회사의 공식 전망이 아니라 2025년 실적과 2026년 1분기 관찰치를 기준점으로 삼은 <strong>방향성·매개변수형 분석 시나리오</strong>다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>, <a target="_blank" rel="noopener" href="https://file.alphasquare.co.kr/media/pdfs/company-ir/20260209SK%EA%B0%80%EC%8A%A4_25%EB%85%84_4%EB%B6%84%EA%B8%B0%EC%97%B0%EA%B0%84_%EC%82%AC%EC%97%85%EC%8B%A4%EC%A0%81_%EB%B0%9C%ED%91%9C.pdf">SK가스 2025년 연간 실적 자료</a>). 실제 열소비율, 정비일수, 탄소비용 회수율 및 PF 조건이 공개되지 않았으므로 영업이익 숫자 예측은 제시하지 않는다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>, <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/board.es?act=view&amp;bid=0095&amp;list_no=76582&amp;mid=a10102000000&amp;nPage=1&amp;tag=">KPX 비용평가위원회</a>).</p>
+<table>
+<thead>
+<tr>
+<th>시나리오</th>
+<th>분석 가정</th>
+<th>UGPS 이익 방향</th>
+<th>SK가스 관점</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>정상</td>
+<td>출력기준 이용률 55~70%, 전력량단가 105~120원/kWh, LNG 인도가격 13,000~14,500원/GJ, 정상 계획정비와 LNG 중심 운전을 가정한다. 범위의 기준점은 2025년 발전량 5,406GWh·단가 111원/kWh와 2026년 1분기 발전량 1,892GWh·단가 110원/kWh·LNG 13,638원/GJ다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>).</td>
+<td>2025년 발전부문 영업이익 1,588억원을 기준축으로 보되 급전량과 스프레드에 따라 상하 변동한다(<a target="_blank" rel="noopener" href="https://file.alphasquare.co.kr/media/pdfs/company-ir/20260209SK%EA%B0%80%EC%8A%A4_25%EB%85%84_4%EB%B6%84%EA%B8%B0%EC%97%B0%EA%B0%84_%EC%82%AC%EC%97%85%EC%8B%A4%EC%A0%81_%EB%B0%9C%ED%91%9C.pdf">SK가스 2025년 연간 실적 자료</a>).</td>
+<td>49% 매각 후에는 UGPS 총이익과 SK가스 지배주주 귀속이익을 분리해야 한다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/04/03/001520/20260403002953/11341.htm">SK가스 주요사항보고서</a>).</td>
+</tr>
+<tr>
+<td>상승</td>
+<td>출력기준 이용률 70~80%, SMP가 UGPS 연료원가보다 빠르게 상승하는 스프레드 확대, 95% 이상의 기술 가용성, 경제성 있는 경우의 LPG 전환을 가정한다. 95.4%는 2026년 1분기 가동시간 기준 관찰치이고 LPG 실제 발전은 같은 분기 0이었다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>).</td>
+<td>이용률 1%포인트당 발전량 약 106GWh, 111원/kWh 기준 총 에너지매출 약 118억원이 늘어나는 기계적 레버리지가 작동하지만 순이익 증분은 열소비율 없이는 계산할 수 없다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/company-outline.html">UGPS 설비 개요</a>, <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>).</td>
+<td>배당여력은 커질 수 있으나, 약 49%의 경제적 몫이 신규 주주에게 귀속된다는 분석상 추론을 반영해야 한다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/04/03/001520/20260403002953/11341.htm">SK가스 주요사항보고서</a>).</td>
+</tr>
+<tr>
+<td>하락</td>
+<td>출력기준 이용률 35~50%, SMP가 연료원가보다 빠르게 하락하거나 연료충격의 정산 반영이 지연되는 경우, 30일 이상의 장기정지, 유상할당 확대와 PF 상환압박을 가정한다. 발전부문 유상할당은 2026년 15%에서 2030년 50%로 상승한다(<a target="_blank" rel="noopener" href="https://www.me.go.kr/home/web/board/read.do%3Bjsessionid%3DsLv1-ngBDvi1wOuMPxYIkgrnM5rQ6nrDLfqb1CXp.mehome1?boardCategoryId=&amp;boardId=1831130&amp;boardMasterId=1&amp;decorator=&amp;maxIndexPages=10&amp;maxPageItems=10&amp;menuId=286&amp;orgCd=&amp;pagerOffset=10&amp;searchKey=&amp;searchValue=">기후에너지환경부 4기 할당계획</a>).</td>
+<td>매출 감소보다 EBITDA와 지분현금흐름 감소율이 더 커질 수 있다는 분석상 추론이다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>). 정격상 30일의 총 에너지매출 기회는 약 970억원이지만 실제 손실은 당시 급전률·연료절감·용량정산에 따라 크게 달라진다(<a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/company-outline.html">UGPS 설비 개요</a>, <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>).</td>
+<td>낮은 CFADS에도 PF와 보증 관련 청구가 우선하며, SK가스의 운영비 부족분 자금보충의무가 실제로 작동할 가능성을 점검해야 한다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>).</td>
+</tr>
+</tbody>
+</table>
+<h4 id="47_1">4.7 투자자 모니터링 대시보드</h4>
+<table>
+<thead>
+<tr>
+<th>주기</th>
+<th>지표</th>
+<th>해석 기준</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>월간</td>
+<td>KPX 육지 SMP의 평균·시간대 분포와 UGPS가 발전한 시간대의 포착가격</td>
+<td>2025년 SMP가 월 90.44~125.47원/kWh 범위에서 움직였으므로 단순 연평균보다 실제 발전시간의 가격이 중요하다(<a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0045&amp;list_no=77084&amp;seq=4">KPX 2025년 전력시장 통계</a>).</td>
+</tr>
+<tr>
+<td>월간</td>
+<td>순발전량과 출력기준 이용률, 가동시간 기준 가동률</td>
+<td>2026년 1분기 가동시간 가동률은 95.4%였지만 순발전량은 1,892GWh였으므로 기술 가용성과 경제급전을 병기한다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>).</td>
+</tr>
+<tr>
+<td>월간</td>
+<td>JKM, LPG CP, 환율과 UGPS 공시 LNG 원/GJ·LPG 원/톤</td>
+<td>UGPS LNG 원재료가격은 2025년 13,390원/GJ에서 2026년 1분기 13,638원/GJ로 변했으므로 시장지표가 실제 인도원가에 반영되는 시차를 본다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>).</td>
+</tr>
+<tr>
+<td>월간</td>
+<td>배출권 가격·유상경매 낙찰가와 KPX 배출권 열량단가</td>
+<td>유상할당률 상승과 비용평가 반영을 함께 봐야 순탄소비용 방향을 판단할 수 있다(<a target="_blank" rel="noopener" href="https://www.me.go.kr/home/web/board/read.do%3Bjsessionid%3DsLv1-ngBDvi1wOuMPxYIkgrnM5rQ6nrDLfqb1CXp.mehome1?boardCategoryId=&amp;boardId=1831130&amp;boardMasterId=1&amp;decorator=&amp;maxIndexPages=10&amp;maxPageItems=10&amp;menuId=286&amp;orgCd=&amp;pagerOffset=10&amp;searchKey=&amp;searchValue=">기후에너지환경부 4기 할당계획</a>, <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/board.es?act=view&amp;bid=0095&amp;list_no=76582&amp;mid=a10102000000&amp;nPage=1&amp;tag=">KPX 비용평가위원회</a>).</td>
+</tr>
+<tr>
+<td>분기</td>
+<td>UGPS 매출, 전력량단가, 순발전량, 생산능력 및 발전부문 영업·세전이익</td>
+<td>2025년 UGPS 매출은 7,600.89억원이었고 SK가스 발전부문 영업이익은 1,588억원이었으므로 UGPS 개별 매출과 부문 이익 범위를 분리한다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>, <a target="_blank" rel="noopener" href="https://file.alphasquare.co.kr/media/pdfs/company-ir/20260209SK%EA%B0%80%EC%8A%A4_25%EB%85%84_4%EB%B6%84%EA%B8%B0%EC%97%B0%EA%B0%84_%EC%82%AC%EC%97%85%EC%8B%A4%EC%A0%81_%EB%B0%9C%ED%91%9C.pdf">SK가스 2025년 연간 실적 자료</a>).</td>
+</tr>
+<tr>
+<td>분기</td>
+<td>LNG/LPG 사용량, 연료전환 횟수, 실제 열소비율 및 정비일수</td>
+<td>2026년 1분기 LPG 발전량은 0이었으므로 옵션 가치와 실제 행사 수익을 구분한다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>).</td>
+</tr>
+<tr>
+<td>분기</td>
+<td>PF 잔액·이자율·DSCR·상환액·배당제한과 SK가스 보증·자금보충 잔액</td>
+<td>2026년 1분기 PF 실행액은 7,520억원이고 SK가스의 운영비 부족분 자금보충의무가 공시돼 있어 영업이익과 배당가능 현금의 차이를 확인한다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>).</td>
+</tr>
+<tr>
+<td>이벤트</td>
+<td>49% 지분매각의 연결·비지배지분 회계, 확정 PPA, 후속 전력시장 규칙과 전력수급기본계획</td>
+<td>지분매각 대금은 1조2,242억원이며 장기 LNG 발전비중은 2038년 10.6% 경로로 제시돼 있어, 단기 유동성 유입과 장기 급전환경을 동시에 본다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/04/03/001520/20260403002953/11341.htm">SK가스 주요사항보고서</a>, <a target="_blank" rel="noopener" href="https://kesis.keei.re.kr/boardDownload.es?bid=0027&amp;list_no=2482&amp;seq=1">11차 전력수급기본계획</a>).</td>
+</tr>
+</tbody>
+</table>
+<p><strong>쟁점:</strong> 가장 큰 분석 오류는 ‘가동률’, ‘SMP’, ‘발전부문 영업이익’을 각각 하나의 확정 지표처럼 사용하는 것이다. 가동시간 기준 95.4%와 출력기준 약 71.4%는 서로 다른 현상을 측정하고, 에너지정산 외에 용량·보조서비스 정산이 존재하며, 49% 지분매각 후에는 연결 영업이익과 SK가스 지배주주 귀속이익도 갈라질 수 있다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>, <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0045&amp;list_no=77084&amp;seq=4">KPX 2025년 전력시장 통계</a>, <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/04/03/001520/20260403002953/11341.htm">SK가스 주요사항보고서</a>). 따라서 UGPS를 평가할 때는 <code>순발전량 → 포착가격·기타 정산 → 연료·탄소 스프레드 → 정비·고정비 → CFADS·부채상환 → SK가스 귀속분</code>의 다단계 브리지로 봐야 한다(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>, <a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76043&amp;seq=4">KPX 전력시장운영규칙</a>).</p>
+<p><strong>미해결 질문:</strong> UGPS 고유 열소비율과 경쟁 발전기 대비 원/kWh 비용우위는 얼마인가; 2025년 매출 7,601억원의 에너지·용량·보조서비스·제약·기타 정산별 분해는 무엇인가; LNG 장기계약의 가격지수·take-or-pay와 LPG 전환 임계스프레드는 무엇인가; UGPS 개별 무상할당량과 탄소비용의 SMP·변동비 회수율은 얼마인가; PF 금리·상환일정·DSCR·배당제한은 무엇인가; 49% 매각 후 주주간계약의 우선배당·거부권과 연결 판단은 어떻게 달라지는가(<a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>, <a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76043&amp;seq=4">KPX 전력시장운영규칙</a>, <a target="_blank" rel="noopener" href="https://www.me.go.kr/home/web/board/read.do%3Bjsessionid%3DsLv1-ngBDvi1wOuMPxYIkgrnM5rQ6nrDLfqb1CXp.mehome1?boardCategoryId=&amp;boardId=1831130&amp;boardMasterId=1&amp;decorator=&amp;maxIndexPages=10&amp;maxPageItems=10&amp;menuId=286&amp;orgCd=&amp;pagerOffset=10&amp;searchKey=&amp;searchValue=">기후에너지환경부 4기 할당계획</a>, <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/04/03/001520/20260403002953/11341.htm">SK가스 주요사항보고서</a>).</p>
+<hr />
+<h2 id="a-tension-map">부록 A — Tension Map (소스 간 불일치)</h2>
+<table>
+<thead>
+<tr>
+<th>노드</th>
+<th>쟁점</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 UGPS는 구체적으로 어떻게 운전되는가</td>
+<td>용량 기준이 출처마다 다르다. UGPS 현행 공식 페이지는 발전단 LNG 1,212MW·LPG 1,171MW 및 ST 392MW를 제시하지만, 정부 건설현황·EPC·과거 증권자료는 총 1,226~1,227MW와 ST 406~410MW를 제시한다. 연료·ISO조건·발전단/송전단·설계변경 차이로 보이며 성능시험서 확인이 필요하다.</td>
+</tr>
+<tr>
+<td>1 UGPS는 구체적으로 어떻게 운전되는가</td>
+<td>KET-UGPS 거리는 SK증권 자료에서 약 5km, 2025년 현장 보도에서 LNG 배관 약 7km로 다르다. 직선거리, 배관 실연장 또는 공사단계 추정 차이일 수 있다.</td>
+</tr>
+<tr>
+<td>1 UGPS는 구체적으로 어떻게 운전되는가</td>
+<td>UGPS·SK가스는 저가 장기 LNG와 LPG 선택권을 동시에 강조하지만 장기 LNG 계약의 의무인수 조건이 공개되지 않아 실제로 매시간 최저 현물연료를 자유롭게 고른다는 강한 해석은 입증되지 않는다.</td>
+</tr>
+<tr>
+<td>1 UGPS는 구체적으로 어떻게 운전되는가</td>
+<td>언론은 국내 발전소 대비 효율 2~3% 우위와 급전순위 최상위를 전하지만, 검증 가능한 UGPS 실제 열효율·열소비율과 KPX 발전기별 비용평가 값은 공개되지 않았다.</td>
+</tr>
+<tr>
+<td>2 UGPS는 어떤 수익과 비용 구조로 돈을 버는가</td>
+<td>공시상 2025년 전력량요금 111원/kWh와 생산량 5,406GWh의 곱은 약 6,001억원인데 총매출은 7,601억원이다. 약 1,600억원 차이는 용량·부가·기타 정산을 시사하지만, 정산 항목별 매출 공시가 없어 21%를 곧바로 용량수익으로 단정할 수 없다.</td>
+</tr>
+<tr>
+<td>2 UGPS는 어떤 수익과 비용 구조로 돈을 버는가</td>
+<td>메리츠증권은 2025년 5월 UGPS 연간 영업이익 2,490억원을 예상했으나 2026년 6월 한국신용평가가 제시한 실제 영업이익은 1,599억원이었다. 2분기 계획정비와 4분기 SMP 하락·정비가 연간 기대치 미달의 주요 설명이지만 완전한 비용 브리지는 없다.</td>
+</tr>
+<tr>
+<td>2 UGPS는 어떤 수익과 비용 구조로 돈을 버는가</td>
+<td>IBK투자증권은 실시간 LNG/LPG 전환·혼소를 핵심 경쟁력으로 설명했지만 2026년 1분기에는 LPG 발전량이 전혀 없었다. 이는 옵션이 상시 혼소가 아니라 상대가격·설비·계약 조건이 유리할 때만 행사된다는 해석과 부합한다.</td>
+</tr>
+<tr>
+<td>2 UGPS는 어떤 수익과 비용 구조로 돈을 버는가</td>
+<td>UGPS 경영진은 2025년 약 70% 이용률과 2,000억원대 세전이익 목표를 제시했고 실제 공시 가동률은 78%였지만 당기순이익은 1,012억원이었다. 가동률만으로 세전·순이익을 설명할 수 없으며 SMP, 연료비, 정비, 감가상각, 이자와 세금을 함께 봐야 한다.</td>
+</tr>
+<tr>
+<td>2 UGPS는 어떤 수익과 비용 구조로 돈을 버는가</td>
+<td>용량요금은 발전량과 독립적인 고정수익처럼 보이지만 실제 식에는 공급가능용량, 온도보정, 연료가용성, 시간대·지역·성과계수가 들어간다. 따라서 정비·고장·연료제약은 전력량수익과 용량수익을 동시에 낮출 수 있다.</td>
+</tr>
+<tr>
+<td>2 UGPS는 어떤 수익과 비용 구조로 돈을 버는가</td>
+<td>변동비보전과 대체연료 정산은 하방을 완충하지만 모든 연료가격·탄소비·정비 손실을 보장하는 고정수익 계약은 아니다. UGPS는 여전히 SMP, 급전량, 연료 스프레드와 성과계수에 실질 노출된다.</td>
+</tr>
+<tr>
+<td>2 UGPS는 어떤 수익과 비용 구조로 돈을 버는가</td>
+<td>2025년 실제 영업이익률은 약 21%로 높았지만 PF 7,520억원, 보증회사채와 추가 회사채를 고려하면 영업이익 또는 EBITDA가 곧 배당가능현금은 아니다. 공개 CFADS·DSCR 부재가 투자자 분석의 가장 큰 공백이다.</td>
+</tr>
+<tr>
+<td>3 SK가스는 UGPS에서 어떻게 가치를 회수하는가</td>
+<td>매각 목적: SK가스 공시는 &lsquo;미래 성장투자재원 확보&rsquo;를 전면에 두지만 신용평가·시장분석은 차입상환과 부채비율 개선을 핵심 효과로 본다. 실제 자금배분 전까지 성장투자와 디레버리징 비중은 미확정이다.</td>
+</tr>
+<tr>
+<td>3 SK가스는 UGPS에서 어떻게 가치를 회수하는가</td>
+<td>연결 실적과 주주 귀속: 51% 지배 유지로 UGPS 매출·영업이익은 계속 100% 연결되지만 순이익·순자산의 49%는 비지배지분에 귀속된다. &lsquo;실적 기여 유지&rsquo;와 &lsquo;경제적 몫 49% 희석&rsquo;을 동시에 봐야 한다.</td>
+</tr>
+<tr>
+<td>3 SK가스는 UGPS에서 어떻게 가치를 회수하는가</td>
+<td>위험과 지분의 비대칭: 경제적 지분은 51%로 낮아졌지만 공개자료상 PF 자금보충의무와 3,000억원 회사채 보증이 51%로 축소되었다는 근거는 없다. 보증 재협상 여부가 핵심 미해결 위험이다.</td>
+</tr>
+<tr>
+<td>3 SK가스는 UGPS에서 어떻게 가치를 회수하는가</td>
+<td>연료·인프라 마진: 장기 연료공급계약과 1,054.89억원의 UGPS 상대 매출은 확인되지만 품목·원가·마진은 공개되지 않는다. 따라서 SK가스가 발전소 밖에서 버는 정확한 이익을 매출액으로 대체하면 과대평가된다.</td>
+</tr>
+<tr>
+<td>3 SK가스는 UGPS에서 어떻게 가치를 회수하는가</td>
+<td>배당 경로: SK가스 주주환원 기준이 연결 지배주주순이익으로 바뀌어 UGPS 이익을 포괄하지만 UGPS 자체의 배당가능현금과 PF 배당제한은 공개되지 않는다. 회계상 이익기여와 실제 현금 업스트림을 구분해야 한다.</td>
+</tr>
+<tr>
+<td>4 무엇이 UGPS의 이익을 움직이는가</td>
+<td>[정의 긴장] 회사가 2025년 목표로 언급한 &lsquo;이용률 70%&rsquo;와 2025년 공시 생산량/생산능력으로 계산한 출력기준 이용률 50.3%가 다르다. 계획정비·시운전 포함 여부와 이용률 정의를 확인해야 한다.</td>
+</tr>
+<tr>
+<td>4 무엇이 UGPS의 이익을 움직이는가</td>
+<td>[지표 긴장] 2026년 1분기 가동시간 기준 가동률 95.4%와 출력기준 이용률 71.4%가 공존한다. 기술 가용성과 경제급전량을 분리해야 한다.</td>
+</tr>
+<tr>
+<td>4 무엇이 UGPS의 이익을 움직이는가</td>
+<td>[옵션 긴장] 회사는 LNG/LPG 최저가 선택권을 강조하지만 2026년 1분기 LPG 발전은 0이고, 경영진은 3일 전 연료신고 제약을 언급했다. 옵션은 실시간 무제약 차익거래가 아니다.</td>
+</tr>
+<tr>
+<td>4 무엇이 UGPS의 이익을 움직이는가</td>
+<td>[탄소 긴장] 전력시장 규칙에서 과거 직접 배출권비용 정산은 삭제됐지만 비용평가위원회는 배출권 열량단가를 운영한다. 4기 유상할당의 순비용과 시장가격 전가를 공개자료만으로 확정할 수 없다.</td>
+</tr>
+<tr>
+<td>4 무엇이 UGPS의 이익을 움직이는가</td>
+<td>[장기전망 긴장] 11차 전기본은 LNG 발전비중 급감을 계획하지만 재생 확대는 예비력·유연성·빠른 기동의 가치를 높일 수 있다. UGPS 이용률 하락과 용량/보조서비스 가치 상승이 동시에 가능하다.</td>
+</tr>
+<tr>
+<td>4 무엇이 UGPS의 이익을 움직이는가</td>
+<td>[귀속 긴장] 49% 지분매각은 SK가스 유동성을 크게 늘리지만 UGPS 미래 순이익·배당의 약 절반을 비지배주주에게 넘긴다. 연결 영업이익 성장과 지배주주 순이익 성장을 동일시하면 안 된다.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="b-weak-evidence-ledger-25">부록 B — Weak-Evidence Ledger (25개 약한 근거 주장)</h2>
+<p>저신뢰이거나 blog/forum/unreliable 소스에 기반한 주장. 리포트 본문에서 ⚠️로 표시됨.</p>
+<table>
+<thead>
+<tr>
+<th>노드</th>
+<th>주장</th>
+<th>소스유형/신뢰도</th>
+<th>출처</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>UGPS의 계획상 연간 전력생산량은 약 860만MWh이다.</td>
+<td>primary/medium</td>
+<td>https://www.ulsangps.com/kr/html/customer-news-detail.asp?page=1&amp;seq=81</td>
+</tr>
+<tr>
+<td>1</td>
+<td>SK가스는 LNG 공급안정성과 자체 LPG 조달·운영 노하우를 결합하는 것이 UGPS의 공급안정성과 수익성을 높인다고 설명한다.</td>
+<td>primary/medium</td>
+<td>https://skgas.co.kr/Business/Gas_Energy.html</td>
+</tr>
+<tr>
+<td>1</td>
+<td>SK증권 자료는 UGPS가 약 5km 떨어진 KET에서 배관으로 LNG를 공급받고 Siemens Energy와 LTSA를 체결했다고 정리한다.</td>
+<td>secondary/medium</td>
+<td>https://www.sks.co.kr/data1/research/qna_file/20240701102520828_0_ko.pdf</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Siemens는 SGT6-9000HL이 빠른 냉간기동과 열간재기동이 가능한 계통대응형 GT라고 설명한다.</td>
+<td>primary/medium</td>
+<td>https://www.siemens-energy.com/global/en/home/products-services/product/sgt6-9000hl-heavy-duty-gas-turbine.html</td>
+</tr>
+<tr>
+<td>1</td>
+<td>현장 취재 기준 UGPS는 SK가스 울산기지와 약 3km LPG 배관, KET와 약 7km LNG 배관으로 연결된다.</td>
+<td>secondary/medium</td>
+<td>https://www.asiae.co.kr/article/2025032711191304386</td>
+</tr>
+<tr>
+<td>1</td>
+<td>KET는 해수를 열원으로 극저온 LNG를 기화해 천연가스로 만든 뒤 배관으로 수요처에 송출한다.</td>
+<td>secondary/medium</td>
+<td>https://www.asiae.co.kr/article/2025032711191304386</td>
+</tr>
+<tr>
+<td>1</td>
+<td>UGPS의 연간 LNG 사용규모는 약 90~100만톤으로 알려졌다.</td>
+<td>secondary/medium</td>
+<td>https://zdnet.co.kr/view/?no=20250327141407</td>
+</tr>
+<tr>
+<td>1</td>
+<td>KET 3번 탱크 준공 시 KET LNG 저장규모는 4억3,000만L에서 6억4,500만L로 늘어나는 계획이었다.</td>
+<td>secondary/medium</td>
+<td>https://biz.chosun.com/industry/company/2025/03/27/4ISYQ5PCIRC6BEP6IVXTQC347I/?outputType=amp</td>
+</tr>
+<tr>
+<td>1</td>
+<td>UGPS의 고효율과 연 100만톤 LNG 직도입은 발전단가를 낮추어 비용기반 경제급전 순위에 유리하게 작동한다.</td>
+<td>secondary/medium</td>
+<td>https://www.etnews.com/20250327000338</td>
+</tr>
+<tr>
+<td>1</td>
+<td>UGPS 경영진은 발전효율이 국내 다른 발전소보다 2~3% 높다고 설명했다.</td>
+<td>secondary/medium</td>
+<td>https://www.mt.co.kr/amp/industry/2025/03/27/2025032710493169287</td>
+</tr>
+<tr>
+<td>1</td>
+<td>SK가스는 2026년 1분기 실적의 한 동력으로 UGPS의 안정적 가동을 지목했다.</td>
+<td>secondary/medium</td>
+<td>https://www.newsis.com/view/NISX20260515_0003631439</td>
+</tr>
+<tr>
+<td>2</td>
+<td>2025년 공시 매출과 전력량요금 111원/kWh×생산량 5,406GWh의 단순 곱 사이 약 1,600억원은 용량·부가·기타 정산의 존재를 시사하지만 정확한 매출 브리지는 공개되지 않았다.</td>
+<td>primary/medium</td>
+<td>https://kind.krx.co.kr/external/2026/03/16/002555/20260316007188/11011.htm</td>
+</tr>
+<tr>
+<td>2</td>
+<td>UGPS의 LNG·LPG 듀얼연료 구조는 두 연료의 스팟가격이 다르게 움직일 때 더 경제적인 조합으로 전력을 생산해 수익을 극대화하는 것이 목적이다.</td>
+<td>primary/medium</td>
+<td>https://www.ulsangps.com/en/html/customer-news-detail.asp?page=1&amp;seq=100</td>
+</tr>
+<tr>
+<td>2</td>
+<td>IBK투자증권은 UGPS가 LNG와 LPG를 실시간 전환·혼소해 변동비를 최적화하며 2025년 3분기 발전부문 영업이익 824억원, 영업이익률 32.3%를 기록했다고 분석했다.</td>
+<td>secondary/medium</td>
+<td>https://file.alphasquare.co.kr/media/pdfs/company-report/20251103113129600_ko.pdf</td>
+</tr>
+<tr>
+<td>2</td>
+<td>메리츠증권은 UGPS의 2025년 1분기 영업이익 514억원과 영업이익률 22.3%를 확인하고 당시 연간 영업이익을 2,490억원으로 예상했다.</td>
+<td>secondary/medium</td>
+<td>https://file.alphasquare.co.kr/media/pdfs/company-report/%EB%A9%94%EB%A6%AC%EC%B8%A020250523SK%EA%B0%80%EC%8A%A4.pdf</td>
+</tr>
+<tr>
+<td>2</td>
+<td>UGPS 경영진은 2025년 목표로 약 70% 이용률과 2,000억원대 세전이익을 제시했다.</td>
+<td>secondary/medium</td>
+<td>https://www.hankyung.com/article/2025030394791</td>
+</tr>
+<tr>
+<td>3</td>
+<td>한국신용평가는 UGPS 매각대금 유입 시 SK가스 부채비율이 155.4%에서 111.9%로 낮아질 것으로 전망했다.</td>
+<td>secondary/medium</td>
+<td>https://www.newstomato.com/readnews.aspx?no=1297097</td>
+</tr>
+<tr>
+<td>4</td>
+<td>UGPS는 자사 수익성의 근거로 최고효율 주기기, LNG/LPG 듀얼연료, 저가 장기 LNG 계약을 제시한다.</td>
+<td>primary/medium</td>
+<td>https://www.ulsangps.com/kr/html/</td>
+</tr>
+<tr>
+<td>4</td>
+<td>UGPS 경영진 설명상 발전효율 1%p 개선은 연간 연료 약 1만5천 톤 절감과 연결된다.</td>
+<td>secondary/medium</td>
+<td>https://www.hankyung.com/article/2025030394791</td>
+</tr>
+<tr>
+<td>4</td>
+<td>2025년 당시 UGPS는 신고한 LNG 또는 LPG 중 한 연료만 당일 사용하도록 하는 사전신고 제약을 받는다고 경영진이 설명했다.</td>
+<td>secondary/medium</td>
+<td>https://www.hankyung.com/article/2025030394791</td>
+</tr>
+<tr>
+<td>4</td>
+<td>2025년 2분기 UGPS의 가동 감소가 SK가스 실적에 관찰 가능한 영향을 줬다.</td>
+<td>secondary/medium</td>
+<td>https://www.hanwhawm.com/main/research/main/view.cmd?depth3_id=anls1&amp;seq=64494&amp;templet=default</td>
+</tr>
+<tr>
+<td>4</td>
+<td>증권사 분석은 2025년 4분기 약 한 달의 UGPS 정비와 평균 SMP 96원/kWh 하락을 발전이익 감소 요인으로 지목했다.</td>
+<td>secondary/medium</td>
+<td>https://www.imfnsec.com/upload/R_E08/2026/01/%5B07201254%5D_018670.pdf</td>
+</tr>
+<tr>
+<td>4</td>
+<td>2025년 3분기 UGPS 발전사업은 매출 2,549억원, 영업이익 824억원을 기록했다는 보도가 있다.</td>
+<td>secondary/medium</td>
+<td>https://edata.ekn.kr/article/view/ekn202511040003</td>
+</tr>
+<tr>
+<td>4</td>
+<td>SK가스는 2025~2029년 평균 세전이익 5,000억원 이상을 중장기 목표로 제시하면서 UGPS 발전소 옵셔널리티를 성장동력으로 명시했다.</td>
+<td>primary/medium</td>
+<td>https://kind.krx.co.kr/external/2025/06/19/000472/20250616001253/99618.htm</td>
+</tr>
+<tr>
+<td>4</td>
+<td>울산 분산에너지특구는 전력 직접공급 PPA와 규제·요금 특례를 허용해 UGPS의 장래 시장외 수익화 경로가 될 수 있다.</td>
+<td>primary/medium</td>
+<td>https://file.alphasquare.co.kr/media/pdfs/company-ir/20260209SK%EA%B0%80%EC%8A%A4_25%EB%85%84_4%EB%B6%84%EA%B8%B0%EC%97%B0%EA%B0%84_%EC%82%AC%EC%97%85%EC%8B%A4%EC%A0%81_%EB%B0%9C%ED%91%9C.pdf</td>
+</tr>
+</tbody>
+</table>
+<h2 id="c-coverage-ledger">부록 C — Coverage Ledger (노드별 커버리지)</h2>
+<table>
+<thead>
+<tr>
+<th>노드</th>
+<th>coverage</th>
+<th>미답변 질문</th>
+<th>solid</th>
+<th>weak</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 UGPS는 구체적으로 어떻게 운전되는가</td>
+<td>0.86</td>
+<td>5</td>
+<td>30</td>
+<td>11</td>
+</tr>
+<tr>
+<td>2 UGPS는 어떤 수익과 비용 구조로 돈을 버는가</td>
+<td>0.9</td>
+<td>6</td>
+<td>34</td>
+<td>5</td>
+</tr>
+<tr>
+<td>3 SK가스는 UGPS에서 어떻게 가치를 회수하는가</td>
+<td>0.88</td>
+<td>5</td>
+<td>34</td>
+<td>1</td>
+</tr>
+<tr>
+<td>4 무엇이 UGPS의 이익을 움직이는가</td>
+<td>0.91</td>
+<td>5</td>
+<td>32</td>
+<td>8</td>
+</tr>
+</tbody>
+</table>
+<h2 id="d-changelog">부록 D — Changelog</h2>
+<ul>
+<li>v1: 사용자 피드백에 따라 운전·수익창출 핵심에 집중한 4개 노드의 초기 맵 확정 (사용자 승인 및 토픽별 최소 20개, 총 80개 출처를 사용한 한국어 심층분석 요청)</li>
+</ul></article>
+    <footer class="pagefoot">Generated 2026-07-30 · <a href="index.html">All reports</a></footer>
+  </main>
+</div>
+<div id="scrim"></div>
+<script>
+(function(){
+  var root=document.documentElement;
+  var tbtn=document.getElementById('theme-btn');
+  var stored=null; try{stored=localStorage.getItem('theme')}catch(e){}
+  if(stored)root.setAttribute('data-theme',stored);
+  tbtn.addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    var next = cur==='dark' ? 'light' : (cur==='light' ? 'dark' :
+      (matchMedia('(prefers-color-scheme:dark)').matches?'light':'dark'));
+    root.setAttribute('data-theme',next);
+    try{localStorage.setItem('theme',next)}catch(e){}
+  });
+
+  var toc=document.getElementById('toc'), scrim=document.getElementById('scrim'),
+      obtn=document.getElementById('toc-btn');
+  function close(){toc.classList.remove('open');scrim.classList.remove('open')}
+  if(obtn)obtn.addEventListener('click',function(){toc.classList.toggle('open');scrim.classList.toggle('open')});
+  scrim.addEventListener('click',close);
+  toc.addEventListener('click',function(e){if(e.target.tagName==='A')close()});
+
+  var flt=document.getElementById('toc-filter');
+  flt.addEventListener('input',function(){
+    var q=flt.value.trim().toLowerCase();
+    toc.querySelectorAll('a[data-t]').forEach(function(a){
+      var li=a.closest('li');
+      var hit=!q||a.getAttribute('data-t').indexOf(q)>-1;
+      if(li.classList.contains('part')){
+        var anyKid=[].some.call(li.querySelectorAll('li.leaf a'),function(k){
+          return !q||k.getAttribute('data-t').indexOf(q)>-1;});
+        li.classList.toggle('hide',!(hit||anyKid));
+      }else{li.classList.toggle('hide',!hit);}
+    });
+  });
+
+  // scroll-spy
+  var links={}, ids=[];
+  toc.querySelectorAll('a[href^="#"]').forEach(function(a){
+    var id=a.getAttribute('href').slice(1);links[id]=a;ids.push(id);});
+  var spy=new IntersectionObserver(function(es){
+    es.forEach(function(en){
+      if(en.isIntersecting){
+        for(var k in links)links[k].classList.remove('active');
+        var a=links[en.target.id];
+        if(a){a.classList.add('active');
+          a.scrollIntoView({block:'nearest'});}
+      }
+    });
+  },{rootMargin:'-10% 0px -80% 0px'});
+  ids.forEach(function(id){var el=document.getElementById(id);if(el)spy.observe(el);});
+})();
+</script>
+</body>
+</html>
