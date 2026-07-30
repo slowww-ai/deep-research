@@ -12,10 +12,11 @@ from __future__ import annotations
 import os, re, html, json, datetime
 import markdown
 
-RESEARCH = "/Users/gieunkwak/Data_Analytics/SlowAI/automations/research"
-OUT = os.path.join(RESEARCH, "deep-research-site")
+OUT = os.path.dirname(os.path.abspath(__file__))
+RESEARCH = os.path.dirname(OUT)
 
 PROJECTS = [
+    {"slug": "sk-ugps-business", "label": "SK가스 UGPS 핵심 운전 및 수익 구조 · 한국어", "report": "REPORT.md", "output": "sk-ugps-business.html", "lang": "ko"},
     {"slug": "forward-deployed-engineering-korea", "label": "Forward-deployed engineering in South Korea", "report": "REPORT.md", "output": "forward-deployed-engineering-korea.html", "lang": "en"},
     {"slug": "stock-investing", "label": "How to invest in stocks", "report": "REPORT.md", "output": "stock-investing.html", "lang": "en"},
     {"slug": "bioprocess-e2e", "label": "End-to-end bioprocess manufacturing · 한국어", "report": "REPORT.md", "output": "bioprocess-e2e.html", "lang": "ko", "alternate": "bioprocess-e2e-en.html", "alternate_label": "English"},
@@ -294,10 +295,10 @@ def build():
         m = []
         if meta["leaves"]: m.append(f'{meta["leaves"]} sections')
         if meta["evidence"]:
-            ev = re.search(r"([\d,]+)\s+claims", meta["evidence"])
-            src_ = re.search(r"([\d,]+)\s+unique sources", meta["evidence"])
+            ev = re.search(r"([\d,]+)\s*(?:claims|개 주장)", meta["evidence"])
+            src_ = re.search(r"(?:([\d,]+)\s+unique sources|고유 소스\s*([\d,]+)개?)", meta["evidence"])
             if ev: m.append(f'{ev.group(1)} claims')
-            if src_: m.append(f'{src_.group(1)} sources')
+            if src_: m.append(f'{src_.group(1) or src_.group(2)} sources')
         if meta["asof"]: m.append(f'as of {meta["asof"]}')
         cards.append(
             f'<a class="card" href="{project["output"]}"><h2>{html.escape(project["label"])}</h2>'
