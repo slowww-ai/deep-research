@@ -28,6 +28,7 @@ python3 -m venv .venv
 Reports currently published (edit the `PROJECTS` list in `build_pages.py` to add/remove):
 
 - `sk-ugps-business`
+- `ugps-smp-ai-mcore`
 - `forward-deployed-engineering-korea`
 - `stock-investing`
 - `bioprocess-e2e`
