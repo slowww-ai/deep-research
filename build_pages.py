@@ -17,6 +17,7 @@ RESEARCH = os.path.dirname(OUT)
 
 PROJECTS = [
     {"slug": "sk-ugps-business", "label": "SK가스 UGPS 핵심 운전 및 수익 구조 · 한국어", "report": "REPORT.md", "output": "sk-ugps-business.html", "lang": "ko"},
+    {"slug": "ugps-smp-ai-mcore", "label": "UGPS SMP 예측·발전계획 최적화 AI × M-core · 한국어", "report": "REPORT.md", "output": "ugps-smp-ai-mcore.html", "lang": "ko"},
     {"slug": "forward-deployed-engineering-korea", "label": "Forward-deployed engineering in South Korea", "report": "REPORT.md", "output": "forward-deployed-engineering-korea.html", "lang": "en"},
     {"slug": "stock-investing", "label": "How to invest in stocks", "report": "REPORT.md", "output": "stock-investing.html", "lang": "en"},
     {"slug": "bioprocess-e2e", "label": "End-to-end bioprocess manufacturing · 한국어", "report": "REPORT.md", "output": "bioprocess-e2e.html", "lang": "ko", "alternate": "bioprocess-e2e-en.html", "alternate_label": "English"},

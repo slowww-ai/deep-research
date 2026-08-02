@@ -1,0 +1,1538 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UGPS SMP 예측·발전계획 최적화 AI와 M-core 연계 연구</title>
+<style>
+:root{
+  --bg:#fbfbfa; --fg:#1b1b18; --muted:#6b6b63; --line:#e7e6e1;
+  --accent:#3b5bdb; --card:#fff; --warn:#b5820a; --sidebar:#f4f3ef;
+  --maxw:44rem;
+}
+:root[data-theme=dark]{
+  --bg:#141414; --fg:#e6e6e1; --muted:#9a9a90; --line:#2b2b28;
+  --accent:#8aa0ff; --card:#1c1c1a; --warn:#e0a83a; --sidebar:#1a1a18;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme=light]){
+    --bg:#141414; --fg:#e6e6e1; --muted:#9a9a90; --line:#2b2b28;
+    --accent:#8aa0ff; --card:#1c1c1a; --warn:#e0a83a; --sidebar:#1a1a18;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font:17px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:.6rem;
+  padding:.55rem .9rem;background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:saturate(1.2) blur(8px);border-bottom:1px solid var(--line);
+  padding-top:calc(.55rem + env(safe-area-inset-top));}
+.topbar .home{font-size:1.25rem;line-height:1;color:var(--fg);padding:.1rem .3rem}
+.topbar .crumb{font-weight:600;font-size:.95rem;flex:1;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.topbar button,.topbar .alternate{background:none;border:1px solid var(--line);color:var(--fg);
+  border-radius:8px;padding:.28rem .6rem;font-size:.85rem;cursor:pointer}
+.topbar .alternate:hover{text-decoration:none;border-color:var(--accent);color:var(--accent)}
+#toc-btn{display:none}
+
+.layout{display:grid;grid-template-columns:19rem 1fr;gap:0;align-items:start}
+.toc{position:sticky;top:3.1rem;align-self:start;height:calc(100vh - 3.1rem);
+  background:var(--sidebar);border-right:1px solid var(--line);
+  padding:.8rem .5rem .8rem .9rem;display:flex;flex-direction:column}
+#toc-filter{width:100%;padding:.45rem .6rem;margin-bottom:.6rem;border:1px solid var(--line);
+  border-radius:8px;background:var(--bg);color:var(--fg);font-size:.85rem}
+.toc-scroll{overflow-y:auto;padding-right:.3rem}
+.toc ul{list-style:none;margin:0;padding:0}
+.toc li.part>a{display:block;font-weight:650;font-size:.86rem;margin-top:.7rem;color:var(--fg)}
+.toc li.leaf>a{display:block;font-size:.82rem;color:var(--muted);padding:.12rem 0 .12rem .7rem;
+  border-left:2px solid transparent}
+.toc li.leaf>a:hover{color:var(--fg)}
+.toc a.active{color:var(--accent)!important;border-left-color:var(--accent)!important}
+.toc li.hide{display:none}
+
+.content{min-width:0;padding:1.2rem 1.4rem 4rem}
+article{max-width:var(--maxw);margin:0 auto}
+article h1{font-size:1.9rem;line-height:1.25;margin:.4rem 0 1rem}
+article h2{font-size:1.4rem;margin:2.4rem 0 .6rem;padding-top:.5rem;border-top:1px solid var(--line)}
+article h3{font-size:1.15rem;margin:1.8rem 0 .5rem}
+article h4{font-size:1rem;margin:1.3rem 0 .4rem;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.04em}
+article p{margin:.7rem 0}
+article blockquote{margin:1rem 0;padding:.6rem 1rem;background:var(--card);
+  border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;
+  font-size:.94rem;color:var(--muted)}
+article blockquote strong{color:var(--fg)}
+article table{border-collapse:collapse;width:100%;display:block;overflow-x:auto;font-size:.9rem}
+article th,article td{border:1px solid var(--line);padding:.4rem .6rem;text-align:left}
+article code{background:var(--card);border:1px solid var(--line);border-radius:5px;
+  padding:.05rem .35rem;font-size:.88em}
+article pre{background:var(--card);border:1px solid var(--line);border-radius:10px;
+  padding:.9rem 1rem;overflow-x:auto}
+article pre code{border:0;padding:0}
+article img{max-width:100%;height:auto;border-radius:8px}
+article ul,article ol{padding-left:1.3rem}
+article hr{border:0;border-top:1px solid var(--line);margin:2rem 0}
+:target{scroll-margin-top:4rem}
+.pagefoot{margin:3rem auto 0;max-width:var(--maxw);color:var(--muted);
+  font-size:.82rem;border-top:1px solid var(--line);padding-top:1rem}
+
+#scrim{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20}
+
+@media (max-width:820px){
+  .layout{display:block}
+  #toc-btn{display:inline-block}
+  .toc{position:fixed;top:0;left:0;z-index:25;width:80%;max-width:20rem;height:100vh;
+    transform:translateX(-100%);transition:transform .22s ease;
+    padding-top:calc(.8rem + env(safe-area-inset-top));box-shadow:2px 0 18px rgba(0,0,0,.15)}
+  .toc.open{transform:none}
+  #scrim.open{display:block}
+  .content{padding:1rem 1.05rem 4rem}
+  article h1{font-size:1.6rem}
+  body{font-size:16px}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="home" href="index.html" title="All reports">&#8592;</a>
+  <span class="crumb">UGPS SMP 예측·발전계획 최적화 AI와 M-core 연계 연구</span>
+
+  <button id="toc-btn" aria-label="Contents">Contents</button>
+  <button id="theme-btn" aria-label="Toggle theme">&#9681;</button>
+</header>
+<div class="layout">
+  <nav id="toc" class="toc" aria-label="Table of contents">
+    <input id="toc-filter" type="search" placeholder="Filter sections…" autocomplete="off">
+    <div class="toc-scroll"><ul><li class="part"><a href="#_1" data-t="목차">목차</a></li><li class="part"><a href="#a-ugps-m-core" data-t="a. ugps 현행 환경과 업무 — m-core 제외">A. UGPS 현행 환경과 업무 — M-core 제외</a><ul><li class="leaf"><a href="#part-1" data-t="part 1. 연구 개요·범위·방법">Part 1. 연구 개요·범위·방법</a></li><li class="leaf"><a href="#part-2-ugps" data-t="part 2. ugps 설비·연료·전력시장 환경">Part 2. UGPS 설비·연료·전력시장 환경</a></li><li class="leaf"><a href="#part-3-ugps-smp" data-t="part 3. ugps 현행 smp·발전계획·입찰·정비 업무">Part 3. UGPS 현행 SMP·발전계획·입찰·정비 업무</a></li><li class="leaf"><a href="#part-4" data-t="part 4. 현행 문제점과 개선 요구사항">Part 4. 현행 문제점과 개선 요구사항</a></li></ul></li><li class="part"><a href="#b-smp-ai" data-t="b. smp 예측 ai">B. SMP 예측 AI</a><ul><li class="leaf"><a href="#part-5-smp-ai" data-t="part 5. smp 예측 ai 목표모델과 의사결정 범위">Part 5. SMP 예측 AI 목표모델과 의사결정 범위</a></li><li class="leaf"><a href="#part-6-smp" data-t="part 6. smp·한계발전기 예측과 검증">Part 6. SMP·한계발전기 예측과 검증</a></li></ul></li><li class="part"><a href="#c-aim-core" data-t="c. 예측 ai–m-core 연계">C. 예측 AI–M-core 연계</a><ul><li class="leaf"><a href="#part-7-ai-m-core" data-t="part 7. 예측 ai와 m-core 역할 분담 및 인터페이스">Part 7. 예측 AI와 M-core 역할 분담 및 인터페이스</a></li><li class="leaf"><a href="#part-8-m-core-input" data-t="part 8. 데이터 자동 표준화와 m-core input 생성">Part 8. 데이터 자동 표준화와 M-core Input 생성</a></li><li class="leaf"><a href="#part-9-m-core" data-t="part 9. m-core 자동실행과 결과 수집">Part 9. M-core 자동실행과 결과 수집</a></li><li class="leaf"><a href="#part-10-input" data-t="part 10. input 조정 필요성 진단">Part 10. Input 조정 필요성 진단</a></li><li class="leaf"><a href="#part-11-input" data-t="part 11. 기저발전량 조정 최적화와 예방정비 input 연계">Part 11. 기저발전량 조정 최적화와 예방정비 Input 연계</a></li></ul></li><li class="part"><a href="#d" data-t="d. 결과 분석 및 의사결정 지원">D. 결과 분석 및 의사결정 지원</a><ul><li class="leaf"><a href="#part-13-smp" data-t="part 13. smp·발전계획 결과와 경제성 분석">Part 13. SMP·발전계획 결과와 경제성 분석</a></li><li class="leaf"><a href="#part-15" data-t="part 15. 이상치·오류 탐지와 조정 권고">Part 15. 이상치·오류 탐지와 조정 권고</a></li></ul></li><li class="part"><a href="#a-tension-map" data-t="부록 a. tension map">부록 A. Tension Map</a></li><li class="part"><a href="#b-weak-evidence-ledger" data-t="부록 b. weak-evidence ledger">부록 B. Weak-Evidence Ledger</a></li><li class="part"><a href="#c-coverage-ledger" data-t="부록 c. coverage ledger">부록 C. Coverage Ledger</a></li><li class="part"><a href="#d-changelog" data-t="부록 d. changelog">부록 D. Changelog</a></li></ul></div>
+  </nav>
+  <main class="content">
+    <article><h1 id="ugps-smp-ai-m-core">UGPS SMP 예측·발전계획 최적화 AI와 M-core 연계 연구</h1>
+<p><strong>목적:</strong> 현재 UGPS의 업무는 M-core 없이 규명하고, 미래 예측 AI가 표준화 데이터와 M-core 실행·진단·조정·정비·보고 체계로 이어지는 구축안을 도출한다.<br />
+<strong>Leaves:</strong> 13<br />
+<strong>As of:</strong> 2026-08-02<br />
+<strong>증거:</strong> 188개 주장 · 고유 소스 81개 · 182 solid / 6 weak</p>
+<h2 id="_1">목차</h2>
+<ul>
+<li>A. UGPS 현행 환경과 업무 — M-core 제외</li>
+<li>Part 1. 연구 개요·범위·방법</li>
+<li>Part 2. UGPS 설비·연료·전력시장 환경</li>
+<li>Part 3. UGPS 현행 SMP·발전계획·입찰·정비 업무</li>
+<li>Part 4. 현행 문제점과 개선 요구사항</li>
+<li>B. SMP 예측 AI</li>
+<li>Part 5. SMP 예측 AI 목표모델과 의사결정 범위</li>
+<li>Part 6. SMP·한계발전기 예측과 검증</li>
+<li>C. 예측 AI–M-core 연계</li>
+<li>Part 7. 예측 AI와 M-core 역할 분담 및 인터페이스</li>
+<li>Part 8. 데이터 자동 표준화와 M-core Input 생성</li>
+<li>Part 9. M-core 자동실행과 결과 수집</li>
+<li>Part 10. Input 조정 필요성 진단</li>
+<li>Part 11. 기저발전량 조정 최적화와 예방정비 Input 연계</li>
+<li>D. 결과 분석 및 의사결정 지원</li>
+<li>Part 13. SMP·발전계획 결과와 경제성 분석</li>
+<li>Part 15. 이상치·오류 탐지와 조정 권고</li>
+</ul>
+<h2 id="a-ugps-m-core">A. UGPS 현행 환경과 업무 — M-core 제외</h2>
+<p>UGPS 현행업무의 공개 확인 범위는 KPX 시장규칙과 공시가 보여주는 <code>입찰 → 하루전발전계획·SMP → 신뢰도발전계획 → 실시간 급전 → 계량 → 정산</code>의 외부 골격이다. UGPS 내부의 SMP 전망 작성, 데이터 취합, 수기보정, 검토·승인, 예외처리와 정비변경 절차는 공개자료로 확인되지 않으므로 별도의 As-Is 워크스루가 필요하다. A에서는 M-core를 현행 업무도구로 가정하지 않으며, 실제 비사용 여부도 설치자산·계정·실행로그·산출물 계보 확인 전에는 미확정으로 둔다.</p>
+<h3 id="part-1">Part 1. 연구 개요·범위·방법</h3>
+<h4 id="11">1.1 연구 목적</h4>
+<p>이 연구의 목적은 두 개의 서로 다른 대상을 혼합하지 않고 연결하는 것이다. 첫째, <strong>UGPS가 현재 수행하는 SMP 전망·발전계획·입찰·급전 대응·정비계획 업무를 M-core 없이 기준선으로 규명</strong>한다. 둘째, 이 기준선을 바탕으로 <strong>SMP 예측 AI → 공통 데이터 표준화 → M-core 전용 Input 생성 → M-core 자동실행 → Input 조정 진단 → 기저발전량·예방정비 권고 → 결과보고·이상탐지</strong>로 이어지는 미래 의사결정 지원체계를 설계한다.</p>
+<p>정상 상업운전 데이터의 시작점은 2024년 12월 1일로 잡는다. UGPS 공식 연혁은 2024년 12월 상업운전 개시를 기록하고, SK가스 공시는 개시일을 12월 1일로 특정하므로 시운전 데이터와 이후 정상운전 데이터를 분리해야 한다. <a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/company-history.html">UGPS 연혁</a>, <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a></p>
+<h4 id="12">1.2 연구가 해결할 세 가지 문제</h4>
+<table>
+<thead>
+<tr>
+<th>구분</th>
+<th>연구 질문</th>
+<th>판단할 결과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>업무</td>
+<td>전망·입력수집·수기보정·검토·승인·변경이 실제로 어떻게 이루어지는가</td>
+<td>자동화 가능 구간과 사람 승인 구간</td>
+</tr>
+<tr>
+<td>기술</td>
+<td>외부 시장데이터, 내부 운전·연료·정비 데이터와 M-core Input을 어떻게 같은 시간·단위·식별자 기준으로 연결하는가</td>
+<td>표준 데이터모델과 인터페이스 계약</td>
+</tr>
+<tr>
+<td>의사결정</td>
+<td>예측오차 감소가 실제 발전계획, 수익, 오류, 업무시간 개선으로 이어지는가</td>
+<td>정확도·경제성·운영 KPI와 go/no-go 기준</td>
+</tr>
+</tbody>
+</table>
+<p>UGPS는 거래전일 시간대별 공급가능용량을 입찰하며, KPX 규칙상 공급가능용량은 발전사업자가 해당 거래시간에 공급 가능하다고 제시한 양이다. 하루전발전계획은 원칙적으로 거래전일 17시에 발표되므로, 예측모델의 학습 입력은 단순히 사후 확정된 값이 아니라 <strong>해당 의사결정 시점에 실제로 이용 가능했던 정보</strong>로 재구성해야 한다. <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a>, <a target="_blank" rel="noopener" href="https://new.kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=77395&amp;seq=5">KPX 전력시장운영규칙</a></p>
+<h4 id="13">1.3 범위 경계</h4>
+<table>
+<thead>
+<tr>
+<th>As-Is: 현행 UGPS 업무</th>
+<th>To-Be: 미래 AI–M-core 구축안</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>설비·연료·전력시장 조건</td>
+<td>SMP·한계발전기 확률예측</td>
+</tr>
+<tr>
+<td>현행 SMP 전망과 발전계획</td>
+<td>공통 데이터 자동 표준화</td>
+</tr>
+<tr>
+<td>공급가능용량 입찰과 급전 대응</td>
+<td>M-core 전용 Input 어댑터</td>
+</tr>
+<tr>
+<td>정비계획과 계획 변경</td>
+<td>M-core 자동실행·복구·결과수집</td>
+</tr>
+<tr>
+<td>원천자료·스프레드시트·수기보정</td>
+<td>Input 조정 및 기저발전량 권고</td>
+</tr>
+<tr>
+<td>검토·승인·예외처리</td>
+<td>예방정비 후보창·기회비용 연계</td>
+</tr>
+<tr>
+<td><strong>현행 분석에서는 M-core 제외</strong></td>
+<td>Summary Report와 이상·오류 탐지</td>
+</tr>
+</tbody>
+</table>
+<p>초기 구축범위는 의사결정 지원이다. KPX 급전지시를 AI가 대체하거나, 운전원 승인 없이 발전소 제어값을 변경하거나, 입찰·정비계획을 자동 승인하는 기능은 포함하지 않는다. 데이터 표준화·Input 생성·M-core 실행·결과수집은 자동화 후보로 두되, 기저발전량 조정과 예방정비 반영은 담당자 승인형으로 시작한다.</p>
+<p>공개자료에는 UGPS의 M-core 사용 여부가 나타나지 않는다. 따라서 현행 분석에서 M-core를 제외하는 것은 이번 연구의 명시적 범위 규칙이며, 실제 비사용 여부는 UGPS 담당자 인터뷰와 시스템·실행로그로 확인하기 전까지 미확정이다.</p>
+<h4 id="14">1.4 증거와 조사 방법</h4>
+<p>조사는 다음 여섯 단계로 수행한다.</p>
+<ol>
+<li>UGPS·SK가스 공시, KPX 규칙·통계와 정부자료로 공식 용어와 기준시점을 고정한다.</li>
+<li>데이터셋별 소유자, 원천, 시간축, 단위, 식별자, 개정·확정상태와 정보가용시점을 조사한다.</li>
+<li>전력거래·운전·연료·정비·IT 담당자 인터뷰와 정상일·정비일·변경일 업무 워크스루로 As-Is를 확인한다.</li>
+<li>인터뷰 진술을 실제 파일, 화면, 입찰·계획·급전·정산 표본과 로그로 삼각검증한다.</li>
+<li>확인된 문제를 기능·데이터·성능·통제·운영 요구사항과 테스트 가능한 수용기준으로 변환한다.</li>
+<li>오프라인 검증, shadow mode, 사람 승인형 파일럿 순서로 구축 가능성과 자동화 확대 여부를 판단한다.</li>
+</ol>
+<p>EPSIS의 SMP·수급·연료 관련 데이터는 항목별 갱신주기가 다르고, 가중평균 SMP는 익월 말 갱신된다. EPSIS는 시장자료를 분류·분석·가공한 공식 통계이므로 장기 학습과 사후검증에는 유용하지만, 당시 의사결정 입력을 재현하려면 내부 원천의 발생시각·공개시각·수집시각과 원본 스냅샷이 필요하다. <a target="_blank" rel="noopener" href="https://epsis.kpx.or.kr/epsisnew/selectEkmaSmpSmpChart.do?menuId=040201">EPSIS SMP 설명</a>, <a target="_blank" rel="noopener" href="https://epsis.kpx.or.kr/epsisnew/selectEkccFlow.do?menuId=090102">EPSIS 정보흐름</a>, <a target="_blank" rel="noopener" href="https://epsis.kpx.or.kr/epsisnew/selectEkccRecentDbList.do?menuId=090203">EPSIS 최근 DB 현황</a></p>
+<h4 id="15">1.5 데이터·실행 증거 계약</h4>
+<p>모든 데이터와 실행에는 최소한 다음 메타데이터가 필요하다.</p>
+<ul>
+<li>업무·시스템 소유자와 접근권한</li>
+<li>원천 시스템·테이블·파일·API</li>
+<li>발생시각(event time), 공개시각(publication time), 수집시각(ingestion time)</li>
+<li>대상 거래일·거래시간과 시간해상도</li>
+<li>발전기·GT/ST 조합·연료·계획버전 식별자</li>
+<li>발전단·송전단 기준, 단위와 변환식</li>
+<li>결측·개정·확정 상태와 보존기간</li>
+<li>규칙·데이터·AI 모델·M-core 엔진·Input 템플릿 버전</li>
+</ul>
+<p>ISO/IEC 5259-3은 분석·머신러닝 데이터 품질을 신뢰 가능하고 감사 가능하게 관리하는 체계를 제시하며, NIST AI RMF Playbook은 테스트·학습 데이터의 계보와 메타데이터 추적을 권고한다. 따라서 표준화의 목표는 단순한 파일 형식 통일이 아니라 <strong>동일한 과거 시점을 재실행할 수 있는 정보가용성·계보·버전의 보존</strong>이다. <a target="_blank" rel="noopener" href="https://www.iso.org/standard/81092.html?browse=ics">ISO/IEC 5259-3</a>, <a target="_blank" rel="noopener" href="https://airc.nist.gov/airmf-resources/playbook/map/">NIST AI RMF Playbook</a></p>
+<h4 id="16">1.6 검증과 단계별 의사결정 게이트</h4>
+<p>모델 평가는 SMP 오차 하나로 끝내지 않는다.</p>
+<ul>
+<li>데이터: 필수 데이터 접근률, 결측·중복·개정률, 표준화 통과율, 과거 Input 재생성 일치율</li>
+<li>예측: MAE·RMSE, 확률구간 coverage·calibration, 급등·한계발전기 식별, 기준모델 대비 개선폭</li>
+<li>계획·경제성: 제약위반률, 현행안 대비 regret, 정산손익·연료비, 불필요 조정과 누락 조정의 비용</li>
+<li>운영: 마감 전 처리율, M-core 실행·복구 성공률, 결과 재현률, 수동개입률, 이상탐지·복구시간</li>
+<li>사람 판단: 권고 수용·기각·수정률과 판단근거 기록 완전성</li>
+</ul>
+<p>ISO/IEC 5338은 AI 시스템의 정의·통제·관리·실행·개선을 전 수명주기로 다루며, NIST AI RMF는 사용맥락을 먼저 정의하고 반복 가능한 시험·평가·검증(TEVV)과 사람 검토를 문서화하도록 요구한다. 이에 따라 구축 게이트는 <code>데이터 접근성 확인 → As-Is 승인 → 오프라인 TEVV → shadow mode → 담당자 승인형 운영 → 조건부 자동화 확대</code> 순으로 둔다. <a target="_blank" rel="noopener" href="https://www.iso.org/standard/81118.html">ISO/IEC 5338</a>, <a target="_blank" rel="noopener" href="https://airc.nist.gov/airmf-resources/airmf/5-sec-core/">NIST AI RMF</a></p>
+<h4 id="17-part">1.7 Part별 산출물 연결</h4>
+<p>Part 2~4는 설비·시장·현행업무·문제의 기준선을, Part 5~6은 AI의 사용자·예측산출물·검증기준을 만든다. Part 7~11은 표준 데이터, M-core 인터페이스·실행, 조정진단·최적화·정비연계를 설계하고, Part 13·15는 예측·계획·실적·경제성·오류·사람의 승인 결과를 다시 학습과 실행으로 환류하는 폐루프를 완성한다.</p>
+<p>현재 가장 큰 선행 미확정 사항은 현행 업무의 담당자·마감·RACI, 내부 데이터의 시간해상도·보존기간·연결키, M-core의 공급사·라이선스·실행방식·스키마, 그리고 현행 예측오차·수작업시간·조정비용 기준선이다. Part 3 이후에는 이 네 가지를 인터뷰와 내부자료로 해소해야 한다.</p>
+<h3 id="part-2-ugps">Part 2. UGPS 설비·연료·전력시장 환경</h3>
+<h4 id="21">2.1 설비 기준선</h4>
+<p>UGPS는 1블록 <code>GT 2기 + HRSG 2기 + ST 1기</code>의 복합화력발전소다. 공식 설비 페이지는 Siemens Energy SGT6-9000HL 가스터빈 410MW 2기, SST-5000 증기터빈 392MW 1기와 GT별 HRSG 2기를 제시한다. <a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a></p>
+<p>공식 발전단 용량은 LNG 운전 1,212MW, LPG 운전 1,171MW이며, 2026년 1분기 공시의 ISO 조건 입찰최대용량은 1,226.3MW다. 이는 발전사업허가·연료별 발전단 용량·ISO 조건 입찰최대용량이 서로 다른 기준임을 뜻하므로 하나의 <code>capacity</code> 필드로 합치면 안 된다. <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a></p>
+<p>2025년 순발전량은 5,406GWh, 2026년 1분기는 1,892GWh였고, 2026년 1분기 실제가동시간 기준 평균가동률은 95.4%였다. 이 가동률은 실제가동시간을 가동가능시간으로 나눈 값이므로 발전량 기준 이용률과 구분해야 한다. <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a></p>
+<p>공개자료만으로는 UGPS 고유의 열간·온간·냉간 기동시간, 최소안정출력, 램프율, 최소운전·정지시간, GT 단독운전 범위와 조합별 효율을 확정할 수 없다. 이 값들은 제조사 일반 사양으로 대체하지 말고 KPX 등록 기술특성, 성능시험과 DCS/히스토리언 실적으로 확인해야 한다.</p>
+<h4 id="22-lnglpg">2.2 LNG·LPG 듀얼연료 환경</h4>
+<p>UGPS의 LNG 도입 주체는 SK Gas International, LPG 도입 주체는 SK가스이며 생산전력은 KPX를 통해 판매된다. LNG 장기구매계약은 2024년 7월 1일 체결돼 최대 15년 유지되고, LNG 하역·저장·기화·송출을 위한 터미널이용계약은 2024년 12월 1일부터 20년이다. LNG 배관계약은 2024년 8월 15일부터 20년이며 Siemens 가스터빈 장기유지보수계약은 EPC 시점부터 26년이다. <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a></p>
+<p>연료선택은 단순한 LNG·LPG 현물가격 비교가 아니다. 연료별 정격출력, 열량단가와 열효율, 재고·선박·탱크·기화·배관 능력, 계약 의무, KPX 연료신고, 배출·기기열화와 정비 영향을 함께 제약으로 반영해야 한다. 2026년 1분기에는 LPG 발전실적이 없었기 때문에 LPG 레짐의 순수 데이터 기반 모델은 콜드스타트 위험이 크며, 성능시험·시운전자료·물리모형과 전문가 검토를 병행해야 한다. <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a></p>
+<p>2025년 UGPS 대표 인터뷰 보도는 당시 3일 전에 신고한 LNG 또는 LPG 한 종류만 당일 사용하도록 하는 제약이 있었다고 설명한다. 다만 최신 KPX 규칙의 복합발전기 입찰항목에는 대체연료 가능 여부와 1차연료가 포함되므로, 2026년 7월 이후 실제 UGPS 적용절차는 KPX와 사내 업무규정으로 다시 확인해야 한다. ⚠️ <strong>약한 근거</strong> <a target="_blank" rel="noopener" href="https://www.hankyung.com/article/2025030394791">한국경제 인터뷰</a>, <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76737&amp;seq=4">KPX 전력시장운영규칙</a></p>
+<h4 id="23">2.3 현행 육지 전력시장 업무환경</h4>
+<p>KPX 규칙은 설비용량 20MW 초과이고 급전지시에 따라 운전하는 발전기를 중앙급전발전기로 정의한다. 복합발전기의 에너지 입찰에는 공급가능용량, 발전단전환비, 최대·최소발전용량, GT별 운전정보, GT 단독운전 가능 여부, 자기제약, 대체연료 가능 여부와 1차연료가 포함된다. 기술특성에는 열간·온간·냉간 기동시간, 최소운전·정지시간, 출력증가·감소율과 최소출력 기준 GT 대수 등이 포함된다. <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76737&amp;seq=4">KPX 전력시장운영규칙</a></p>
+<p>육지 하루전발전계획은 총 발전비용과 수요감축비용 최소화를 목적으로 하며, 발전비용·입찰·수요예측·비중앙발전실적·손실계수·운영예비력·송전제약을 반영한다. KPX 전력거래시스템은 온라인 입찰, 하루전발전계획과 SMP 산출, 원격계량, 초기·최종·수정정산을 순차적으로 지원한다. <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76737&amp;seq=4">KPX 전력시장운영규칙</a>, <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/menu.es?mid=a10401030000">KPX 전력거래시스템</a></p>
+<p>따라서 SMP 예측 AI가 가격만 예측해서는 충분하지 않다. 최소한 수요, 발전기 가용·정비·고장, 연료비용과 기동비, 발전기별 기술특성, 송전손실·계통제약, 운영예비력, 재생에너지·기상전망과 규칙버전을 정보가용시점 기준으로 재구성해야 한다. M-core Input도 같은 변수와 기준시점을 사용해야 AI 예측과 시장모의 결과를 일관되게 비교할 수 있다.</p>
+<h4 id="24">2.4 시장개편과 지역 레짐</h4>
+<p>제주에서는 실시간시장·예비력시장·재생에너지 입찰제도가 2024년 6월 1일 거래분부터 정상 시행됐다. KPX는 2026년 7월부터 2027년 6월까지도 제주 급전가능재생에너지와 ESS의 실효용량비율을 별도로 공지하고 있다. 따라서 2026년 8월 2일 현재 공개근거만으로 울산 UGPS에 제주형 실시간·예비력·이중정산 규칙이 적용된다고 볼 수 없으며, 전국 확대 시행일은 미확정으로 관리해야 한다. <a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0042&amp;list_no=72667&amp;seq=1">KPX 제주 시범사업</a>, <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/board.es?act=view&amp;bid=0209&amp;list_no=77678&amp;mid=a11203000000&amp;nPage=1&amp;tag=">KPX 2026/27 제주 실효용량비율</a></p>
+<p>시스템 설계에서는 <code>지역(육지/제주)</code>, <code>시장모드(현행/개편 시나리오)</code>, <code>규칙버전</code>, <code>유효시작일</code>을 필수 필드로 둬야 한다. 제주형 15분 실시간·이중정산 데이터를 현행 육지 SMP 학습자료와 직접 혼합하거나 동일한 성능지표로 비교하면 안 된다. KPX는 2026년 4월 29일에도 전력시장운영규칙을 개정·시행했으므로, 학습·백테스트·M-core 실행에는 거래시점 당시의 규칙을 고정해야 한다. <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/board.es?act=view&amp;bid=0030&amp;list_no=77237&amp;mid=a31100000000&amp;nPage=1&amp;tag=">KPX 2026년 4월 규칙 개정</a></p>
+<h4 id="25">2.5 데이터 가용성과 콜드스타트</h4>
+<p>공공데이터포털은 육지·제주 지역코드, 거래일·거래시간과 시간별 SMP를 제공하지만 개발계정 호출량과 승인절차가 있다. EPSIS는 2026년 8월 2일 기준 시간별 SMP와 실시간 전력수급은 당일까지 갱신된 반면 발전기별 발전량·연료사용량·열효율은 2025년이 최신으로 표시된다. 외부 공개데이터만으로 시간대별 UGPS 운전·연료·입찰·정비 모델을 학습하기 어렵고 내부 원시자료 확보가 필수다. <a target="_blank" rel="noopener" href="https://www.data.go.kr/data/15076302/openapi.do">공공데이터포털 시간별 SMP API</a>, <a target="_blank" rel="noopener" href="https://epsis.kpx.or.kr/epsisnew/selectEkccRecentDbList.do?menuId=100400">EPSIS 최근 DB 현황</a></p>
+<p>학습 데이터에는 최소한 다음 레짐 태그가 필요하다.</p>
+<ul>
+<li>시운전 / 상업운전 / 초기 안정화</li>
+<li>LNG / LPG / 연료전환·혼소 상태</li>
+<li>GT 1기 / GT 2기 / GT-only / 복합운전</li>
+<li>정상 / 고장 / 계획정비 / 계통제약</li>
+<li>육지 현행시장 / 제주·전국개편 시나리오</li>
+<li>적용 KPX 규칙·비용평가·입찰서 버전</li>
+</ul>
+<h4 id="26-aim-core">2.6 AI–M-core 설계에 주는 함의</h4>
+<p>AI는 SMP·수요·재생에너지·연료가격 등 불확실한 외생변수의 확률전망과 이상신호를 제공하고, M-core는 검증된 발전비용·기술특성·정비·송전·예비력 제약을 사용해 발전계획·시장 시나리오를 계산하는 역할로 분리하는 것이 타당하다. AI가 공개되지 않은 UGPS 고유 물리값이나 계약조건을 추정해 M-core의 하드 제약을 덮어쓰면 안 된다.</p>
+<p>M-core Input 계약에는 적어도 거래지역, 시장모드, 규칙버전, 거래일·시간, GT/ST 조합, 공급가능용량, 발전단전환비, 최대·최소출력, 기동·램프·최소운전·정지, 1차·대체연료, 열량단가·기동비, 정비·고장·송전·예비력 제약, 데이터가용시각과 품질상태가 필요하다. 이는 KPX의 복합발전기 입찰·기술특성 및 하루전발전계획 입력구조와 일치시켜야 한다. <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76737&amp;seq=4">KPX 전력시장운영규칙</a></p>
+<h4 id="27">2.7 내부자료로 확인해야 할 우선 항목</h4>
+<ol>
+<li>KPX 등록 기술특성표: 기동시간, 최소출력, 램프율, 최소운전·정지시간, GT-only 한계</li>
+<li>LNG/LPG 운전절차와 성능시험: 전환시간, 혼소범위, 효율·배출·열화 영향</li>
+<li>연료계약·물류 제약: 가격식, 의무인수량, 재고·탱크·기화·배관 용량과 전환비용</li>
+<li>UGPS의 시간대별 입찰·발전계획·급전·발전·정산·연료·정비 연결 데이터</li>
+<li>2026년 7월 이후 1차·대체연료 신고·변경 절차와 최신 육지시장 규칙 적용</li>
+</ol>
+<h3 id="part-3-ugps-smp">Part 3. UGPS 현행 SMP·발전계획·입찰·정비 업무</h3>
+<h4 id="31">3.1 공개자료로 확인되는 외부 업무 흐름</h4>
+<p>KPX 전력거래시스템은 발전기의 공급가능용량과 기술특성 정보를 포함한 온라인 입찰서를 접수하고, 수요예측과 계통제약을 반영해 하루전발전계획과 SMP를 산출한다. 이후 발전량을 전자식 계량기에서 원격 취득하고 초기·최종·수정정산과 청구로 연결한다. UGPS는 전력 판매처를 KPX로 공시하므로 이 외부 절차의 적용 대상이다. <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/menu.es?mid=a10401030000">KPX 전력거래시스템</a>, <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a></p>
+<p>공개 규칙을 기준으로 한 기본 흐름은 다음과 같다.</p>
+<ol>
+<li>발전비용·기술특성·공급가능용량·제약·연료 등 입찰자료 준비 및 제출</li>
+<li>KPX 수요예측·운영예비력·송전손실·송전제약 등 외부조건 결합</li>
+<li>하루전발전계획·SMP 계산과 수요충족·제약준수 검증</li>
+<li>하루전 이후 고장·정비·수요·계통 변경을 신뢰도발전계획에 반영</li>
+<li>실시간 급전지시와 발전소 운전</li>
+<li>원격계량과 초기·최종·수정정산</li>
+</ol>
+<p>하루전발전계획은 발전비용, 입찰자료, 수요예측, 비중앙급전발전기 정보, 송전손실, 운영예비력과 송전제약을 함께 고려한다. 복합발전기의 자료에는 공급가능용량, 최대·최소출력, GT별 운전정보, GT 단독운전 가능 여부, 자기제약, 연료, 기동·정지시간과 출력증감률 등이 포함된다. <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76737&amp;seq=4">KPX 전력시장운영규칙</a></p>
+<h4 id="32">3.2 업무 캘린더와 변경관리</h4>
+<p>인용한 2026년 1월 규칙에서는 통상 계획일 전일의 송전제약 처리가 14시, 하루전발전계획과 SMP가 17시 일정으로 제시된다. 하루전계획 이후 변경사항은 신뢰도발전계획으로 이어지고, 발전기 고장 시 공급가능용량 변경입찰 규칙도 존재한다. 다만 KPX는 2026년 4월 29일 시행 규칙을 다시 공지했으므로 실제 업무설계에서는 최신 조문·별표와 마감을 재대조해야 한다. <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76737&amp;seq=4">KPX 전력시장운영규칙</a>, <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/board.es?act=view&amp;bid=0030&amp;list_no=77237&amp;mid=a31100000000&amp;nPage=1&amp;tag=">2026년 4월 규칙 개정</a></p>
+<p>정비 관련 외부 절차도 단일 일정이 아니다. 공개 규칙에는 월간 변경·임시정지, 주간 변경, 확정 정지별로 서로 다른 신청·통보 시점이 있으며, 정비계획 검토에는 예비력·연료제약·송전제약과 발전계획이 고려된다. 따라서 예방정비 Input은 일일 SMP 판단과 별도로 월·주·일 시간지평을 유지하면서 발전계획과 가용성 인터페이스로 연결해야 한다. <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76737&amp;seq=4">KPX 전력시장운영규칙</a></p>
+<h4 id="33">3.3 현행업무에서 연결해야 할 데이터와 산출물</h4>
+<table>
+<thead>
+<tr>
+<th>단계</th>
+<th>주요 입력</th>
+<th>주요 산출·증적</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>전망</td>
+<td>당시 이용 가능한 SMP·수요·연료·기상·정비·가용성</td>
+<td>SMP 전망본, 기준시각, 가정, 수정이력</td>
+</tr>
+<tr>
+<td>입찰</td>
+<td>공급가능용량, 최대·최소출력, GT 상태, 연료·자기제약</td>
+<td>제출본, 버전, 제출시각, 승인자</td>
+</tr>
+<tr>
+<td>발전계획</td>
+<td>입찰·비용·수요·예비력·송전제약</td>
+<td>하루전·신뢰도 발전계획, SMP</td>
+</tr>
+<tr>
+<td>급전·운전</td>
+<td>급전지시, 설비·연료·정비 상태</td>
+<td>운전실적, 변경·예외·알람</td>
+</tr>
+<tr>
+<td>계량·정산</td>
+<td>계량발전량, 계획·급전·입찰 참조값</td>
+<td>초기·최종·수정정산, 이의·조정 사유</td>
+</tr>
+<tr>
+<td>정비</td>
+<td>상태·고장·정비후보·예비력·발전기회비용</td>
+<td>월·주·확정 정지 신청·승인·변경 이력</td>
+</tr>
+</tbody>
+</table>
+<p>시간별 SMP는 승인형 공공 API로 제공되지만, 공개 API가 UGPS의 입찰·운전·정비·계량·정산 원천과 공통키를 제공하는 것은 아니다. 동일 거래일·시간·발전기·계획버전으로 이들 자료를 연결하는 내부 데이터모델이 필요하다. <a target="_blank" rel="noopener" href="https://www.data.go.kr/data/15076302/openapi.do">공공데이터포털 시간별 SMP API</a></p>
+<h4 id="34-ugps">3.4 공개자료로 확인할 수 없는 UGPS 내부 업무</h4>
+<p>다음 항목은 현재 미확정이다.</p>
+<ul>
+<li>역할별 작성자·검토자·승인자와 실제 일·주·월 캘린더</li>
+<li>UGPS 자체 SMP 전망의 작성시각·모델·사용목적</li>
+<li>스프레드시트·메일·공유폴더·내부 시스템 간 자료 전달</li>
+<li>수기보정의 유형·빈도·근거·이중검토와 재제출 절차</li>
+<li>고장·데이터지연·연료변경·정비변경·정산수정의 예외처리</li>
+<li>UGPS 내부 정비계획과 CMMS/EAM, KPX 정지계획의 연결</li>
+<li>M-core 설치·계정·실행·간접 산출물 사용 여부</li>
+</ul>
+<p>이 공백은 인터뷰만으로 확정하지 않는다. 정상일·고장일·정비변경일·수정정산일을 포함한 최소 4주 이상의 업무표본에서 입력파일, 화면, 결재, 제출본, 실행·접속로그와 산출물 계보를 함께 확인해야 한다.</p>
+<h4 id="35">3.5 미래 자동화와 현행업무의 경계</h4>
+<p>향후 AI·M-core 체계는 KPX 공식 시스템을 대체하는 것이 아니라, 공식 제출 전 입력수집·품질검사·SMP 전망·시나리오 비교·변경감지·승인증적을 지원하는 보조계층으로 시작해야 한다. 입찰원본, 정비·고장, 실시간 급전·계량과 정산을 동일 시점·버전으로 연결하고 모든 수기수정·승인·재실행을 감사로그로 남기는 것이 선행조건이다.</p>
+<h3 id="part-4">Part 4. 현행 문제점과 개선 요구사항</h3>
+<h4 id="41">4.1 확인된 구조적 노출</h4>
+<p>공개자료로 확인되는 것은 UGPS에서 특정 오류가 발생했다는 사실이 아니라, 다음과 같은 구조적 노출이다.</p>
+<table>
+<thead>
+<tr>
+<th>구조적 노출</th>
+<th>설계상 영향</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>하루전발전계획·SMP의 명시적 처리시각</td>
+<td>입력 지연과 재작업을 마감에서 역산해 관리해야 함</td>
+</tr>
+<tr>
+<td>2026년에도 계속된 시장규칙 개정</td>
+<td>규칙버전 탐지·영향평가·테스트·승인·롤백 필요</td>
+</tr>
+<tr>
+<td>EPSIS 항목별 상이한 최신시점</td>
+<td>데이터별 신선도·개정상태 검증 필요</td>
+</tr>
+<tr>
+<td>2024년 12월 이후의 짧은 상업운전 이력</td>
+<td>UGPS 고유 보정의 표본 부족·레짐 불균형</td>
+</tr>
+<tr>
+<td>2026년 1분기 LPG 발전실적 부재</td>
+<td>LPG 권고의 콜드스타트·과신 위험</td>
+</tr>
+<tr>
+<td>연료별 용량·GT 조합·자기제약</td>
+<td>검증되지 않은 자동보정이 실행불가능 계획을 만들 위험</td>
+</tr>
+</tbody>
+</table>
+<p>KPX 마감·규칙변경·공개데이터 신선도 차이와 UGPS의 짧은 운전이력은 공식자료에서 확인된다. <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76737&amp;seq=4">KPX 전력시장운영규칙</a>, <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/board.es?act=view&amp;bid=0030&amp;list_no=77237&amp;mid=a31100000000&amp;nPage=1&amp;tag=">KPX 규칙 개정</a>, <a target="_blank" rel="noopener" href="https://epsis.kpx.or.kr/epsisnew/selectEkccRecentDbList.do?menuId=100400">EPSIS 최근 DB</a>, <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a></p>
+<h4 id="42">4.2 내부 측정이 필요한 문제 가설</h4>
+<p>다음은 자동화 필요성을 판단하기 위한 가설이지, 현재 UGPS에서 실제로 발생한다고 확인된 사실이 아니다.</p>
+<ul>
+<li>자료가 스프레드시트·메일·수기 복사에 얼마나 의존하는가</li>
+<li>담당자별 수기보정·재작업·승인 대기시간과 업무편중은 어느 정도인가</li>
+<li>SMP 오차가 발전계획·연료비·정산·마진에 실제로 얼마나 전달되는가</li>
+<li>규칙·기술특성·연료조건 변경의 반영 누락과 롤백 사례가 존재하는가</li>
+<li>데이터·공식·버전·인터페이스 오류의 빈도와 탐지시점은 어떠한가</li>
+<li>동일 거래일을 동일 입력·규칙·코드로 다시 실행했을 때 결과가 재현되는가</li>
+</ul>
+<p>이를 확인하려면 8~12주 동안 요청·수신·수정·검토·승인·제출·재실행 시각, 담당역할, 파일·산출물 ID와 오류·예외를 이벤트 로그로 측정한다. 인터뷰 진술은 파일버전·결재·배치·오류로그와 대조해야 한다.</p>
+<h4 id="43">4.3 개선 요구사항의 우선순위</h4>
+<ul>
+<li><strong>P0 안전·규칙:</strong> 물리·연료·시장 하드제약 검증, 데이터·규칙 버전 확인, 제출 전 사람 승인, 자동중지와 수동복귀</li>
+<li><strong>P1 마감·재현성:</strong> 원천 스냅샷, 멱등 실행, 전체 계보, 규칙 변경관리와 마감 역산 SLA</li>
+<li><strong>P2 경제가치:</strong> 확률예측, 시나리오 비교, 후회비용·마진·정비 기회비용 평가</li>
+<li><strong>P3 효율화:</strong> 반복 수집·변환·대사·보고서 초안 자동화</li>
+</ul>
+<p>ISO/IEC 5259는 AI·분석 데이터 품질을 측정 가능한 특성과 관리체계로 다루며, NIST의 ML 수명주기 메타데이터는 재현성·성능추적·모델평가를 지원한다. 따라서 P0·P1이 확보되기 전에 P2·P3 자동화를 운영에 승격해서는 안 된다. <a target="_blank" rel="noopener" href="https://www.iso.org/standard/81860.html">ISO/IEC 5259</a>, <a target="_blank" rel="noopener" href="https://www.nist.gov/publications/machine-learning-lifecycle-explorer-leverage-lifecycle-metadata-logically">NIST ML Lifecycle Explorer</a></p>
+<h4 id="44">4.4 반드시 유지해야 할 사람의 통제</h4>
+<p>KPX 제출, 공급가능용량·기술특성·자기제약 변경, LNG/LPG 선택·전환, 정비일정 변경, 설비 하드제약 예외, 모델·규칙·M-core 어댑터의 운영승격과 롤백은 사람 승인 대상으로 남긴다. 중요 입력 지연, 미승인 규칙, 계보 누락, 물리제약 위반이나 재현성 실패 시 자동화는 fail-closed로 중지하고 수동업무로 복귀해야 한다. NIST AI RMF는 사람 감독·오버라이드·사고대응·복구·변경관리의 정의와 문서화를 요구한다. <a target="_blank" rel="noopener" href="https://airc.nist.gov/airmf-resources/airmf/5-sec-core/">NIST AI RMF</a></p>
+<h4 id="45-kpi">4.5 측정할 KPI</h4>
+<table>
+<thead>
+<tr>
+<th>관점</th>
+<th>주요 KPI</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>데이터</td>
+<td>도착지연 p50/p95, 결측·개정·단위·식별자 오류, 자동대사율</td>
+</tr>
+<tr>
+<td>업무</td>
+<td>수기접점 수, 처리·재작업시간, 담당자 편중, 마감여유시간</td>
+</tr>
+<tr>
+<td>예측</td>
+<td>MAE/RMSE, 확률보정, 급등 탐지, 레짐별 성능</td>
+</tr>
+<tr>
+<td>경제성</td>
+<td>현행 대비 regret, 정산·연료·기동·정비 기회비용</td>
+</tr>
+<tr>
+<td>변경·복구</td>
+<td>영향평가 리드타임, 최신버전 사용률, MTTD·MTTR, 롤백 성공률</td>
+</tr>
+<tr>
+<td>재현성</td>
+<td>동일 실행ID 결과·출력해시 일치율, 계보 완전율</td>
+</tr>
+<tr>
+<td>사람통제</td>
+<td>승인 없는 운영변경 0건, 권고 수용·수정·기각 사유 완전율</td>
+</tr>
+</tbody>
+</table>
+<p>예측 개선의 가치는 평균오차뿐 아니라 오예측 비용과 운영·재무 영향으로 평가해야 한다는 연구 근거가 있으나, 해당 근거를 UGPS의 실제 효과 크기로 직접 일반화할 수는 없다. UGPS의 기준값은 shadow baseline과 반사실 시뮬레이션으로 산출해야 한다. ⚠️ <strong>약한 근거</strong> <a target="_blank" rel="noopener" href="https://research-hub.nrel.gov/en/publications/estimating-the-value-of-improved-distributed-photovoltaic-adoptio-3/">NREL 연구</a></p>
+<h2 id="b-smp-ai">B. SMP 예측 AI</h2>
+<p>B의 목표는 하나의 SMP 숫자를 맞히는 모델이 아니라, 마감 전 의사결정자가 가격분포·급등위험·한계자원 가능성·데이터 품질·신뢰도와 대안을 함께 검토할 수 있는 의사결정 제품을 만드는 것이다. 전국 SMP 예측과 UGPS 고유 경제성·운영반응 보정은 별도 학습·검증 트랙으로 유지하며, AI 예측·M-core 시뮬레이션·사람 승인·KPX 제출을 서로 다른 감사 이벤트로 관리한다.</p>
+<h3 id="part-5-smp-ai">Part 5. SMP 예측 AI 목표모델과 의사결정 범위</h3>
+<h4 id="51">5.1 목표 운영모델</h4>
+<p>AI의 목적은 SMP를 공식적으로 결정하거나 입찰을 자동 제출하는 것이 아니다. UGPS 전력거래·운영 담당자가 시장 마감 전에 시간대별 가격 수준, 불확실성, 급등 위험과 주요 원인을 보고 시나리오를 판단하도록 지원하는 것이다. 현행 KPX 시스템은 온라인 입찰, 수요·계통제약을 반영한 하루전발전계획·SMP와 이후 정산을 수행하므로 AI 출력과 공식 제출 사이에는 별도의 승인 경계가 필요하다. <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/menu.es?mid=a10401030000">KPX 전력거래시스템</a></p>
+<h4 id="52">5.2 여덟 개 의사결정 제품</h4>
+<table>
+<thead>
+<tr>
+<th>제품</th>
+<th>핵심 내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. SMP 기준전망</td>
+<td>시간대별 평균·중앙값, 생성시각, 대상시간, 모델버전</td>
+</tr>
+<tr>
+<td>2. SMP 확률전망</td>
+<td>P10/P50/P90 등 분위수, 예측구간과 보정상태</td>
+</tr>
+<tr>
+<td>3. 급등 위험판</td>
+<td>임계가격 초과확률, 연속위험시간, 최대 위험구간</td>
+</tr>
+<tr>
+<td>4. 한계자원·위험요인 카드</td>
+<td>한계발전기/자원군 확률, 수요·연료·정비·계통요인과 방향</td>
+</tr>
+<tr>
+<td>5. 데이터 품질상태</td>
+<td>지연·결측·대체값·이상치·최종갱신시각</td>
+</tr>
+<tr>
+<td>6. 시나리오 입력표</td>
+<td>수요·연료·가용성·정비·제약의 기준·상방·하방 가정</td>
+</tr>
+<tr>
+<td>7. 대안·추천 비교표</td>
+<td>시나리오별 예상 SMP·위험·제약과 비구속적 추천</td>
+</tr>
+<tr>
+<td>8. 신뢰도·기권·승인 패키지</td>
+<td>적용범위, 이전버전 차이, 기권사유, 검토·승인·제출이력</td>
+</tr>
+</tbody>
+</table>
+<p>NREL 전력가격 연구는 점전망과 별도로 가격 시나리오와 급등의 확률적 특성을 다루며, 시장조건 변화에 일반화하려면 다양한 학습·시험 데이터가 필요하다고 지적한다. 따라서 평균 SMP 하나보다 가격분포·급등위험·기권을 분리해 제공해야 한다. <a target="_blank" rel="noopener" href="https://www.nrel.gov/docs/fy23osti/82005.pdf">NREL 전력가격 연구</a></p>
+<h4 id="53-aim-core">5.3 AI·M-core·사람의 역할 경계</h4>
+<ul>
+<li><strong>AI:</strong> 관측 데이터로부터 SMP 분포, 급등위험, 한계자원 확률, 주요 요인과 신뢰도를 추정한다.</li>
+<li><strong>M-core:</strong> AI 예측과 사람이 승인한 가정을 받아 기술·시장 제약 아래 조건부 발전계획·시장 시나리오를 계산하는 계층으로 사용한다. 실제 기능범위는 기술실사가 필요하다.</li>
+<li><strong>사람:</strong> 위험선호·목표·제약·시나리오를 정하고 추천을 채택·수정·기각하며 입찰·Input 조정·정비계획과 공식 제출을 승인한다.</li>
+<li><strong>KPX 시스템:</strong> 공식 입찰·발전계획·급전·계량·정산의 기록시스템으로 유지한다.</li>
+</ul>
+<p>예측, 시뮬레이션, 추천과 승인은 서로 다른 객체다. 모든 산출물에는 해당 유형, 사용자, 기준시각, 데이터·모델·M-core 버전, 설명, 신뢰도, 기권·오버라이드와 최종 제출 참조번호를 남겨야 한다.</p>
+<h4 id="54-human-in-the-loop">5.4 Human-in-the-loop와 감사</h4>
+<p>NIST AI RMF는 사람 감독 절차, 역할·책임·소통선, 모델 설명·검증과 문서화를 조직 정책에 맞게 정의·평가하도록 한다. ISO/IEC 42001과 5338도 AI 관리체계와 수명주기의 지속적인 통제·개선을 요구한다. UGPS에서는 모델이 임계 신뢰도에 미달하거나, 새 시장·연료 레짐이거나, 중요 데이터가 지연·결측되거나, AI와 M-core가 큰 불일치를 보이면 기권하고 담당자 검토로 전환해야 한다. <a target="_blank" rel="noopener" href="https://airc.nist.gov/airmf-resources/airmf/5-sec-core/">NIST AI RMF</a>, <a target="_blank" rel="noopener" href="https://www.iso.org/standard/42001">ISO/IEC 42001</a>, <a target="_blank" rel="noopener" href="https://www.iso.org/standard/81118.html">ISO/IEC 5338</a></p>
+<h4 id="55-kpi">5.5 KPI와 수용기준</h4>
+<ul>
+<li>예측: 점예측 MAE/RMSE, 기준모델 대비 개선, pinball loss, 구간 coverage·폭·보정</li>
+<li>급등: precision·recall, Brier score, 경보 선행시간과 false-alarm budget</li>
+<li>의사결정: 마감 전 가용시간, 열람·수용·수정·기각률, 현행 대비 regret와 손익</li>
+<li>운영: 데이터 신선도, 실행 성공·지연·기권률, 승인 없는 제출 0건</li>
+<li>감사: 입력·모델·산출·수정·승인 계보 완전율과 재현률</li>
+</ul>
+<p>UGPS의 실제 사용자·승인자 RACI, 내부 데이터 동결·회의·제출 시각, 급등임계값, 위험선호, 수용기준과 M-core의 기능·권한은 현재 미확정이다. 이는 UGPS·장인의공간 공동 워크숍, M-core 매뉴얼·샘플 Input/Output·실행로그와 의사결정 사례로 확정해야 한다.</p>
+<h3 id="part-6-smp">Part 6. SMP·한계발전기 예측과 검증</h3>
+<h4 id="61">6.1 예측대상과 두 학습영역의 분리</h4>
+<p>주 예측대상은 육지 하루전시장의 거래일별 24개 시간대 SMP다. 각 예측은 <code>forecast_origin</code>을 가지며, 그 시점에 실제 이용 가능했던 데이터만 사용한다. 출력은 시간대별 평균·중앙값, 분위수·시나리오, 급등확률과 한계자원 Top-k·unknown으로 구성한다.</p>
+<p>전국 SMP는 UGPS가 아니라 전체 전력시장 가격이므로 장기간 KPX 시장 이력으로 학습할 수 있고 UGPS의 2024년 상업운전 시점에 학습기간이 제한되지 않는다. 반면 UGPS의 기저발전량·LNG/LPG·기동·정비 선택과 경제적 수용기준은 짧은 자체 실적으로 별도 보정한다. 2026년 1분기 LPG 실적이 없으므로 LPG 의사결정 보정은 특히 낮은 신뢰도와 사람 검토를 적용해야 한다. <a target="_blank" rel="noopener" href="https://kind.krx.co.kr/external/2026/05/15/001794/20260515003990/11013.htm">SK가스 2026년 1분기 보고서</a></p>
+<h4 id="62">6.2 정보가용시점 데이터 계약</h4>
+<p>모든 feature에는 <code>event_time</code>, <code>published_at</code>, <code>received_at</code>, <code>revised_at</code>, <code>forecast_origin</code>, <code>target_time</code>, <code>source_version</code>을 저장한다. 학습행에는 <code>published_at</code> 또는 실제 내부 수신시각이 <code>forecast_origin</code> 이하인 값만 조인하고, 사후 수정·확정값은 별도 열로 보존한다. 전력가격 예측문헌도 하루전 예측 feature를 목표일 전일에 실제 이용 가능했던 값으로 제한해야 함을 강조한다. <a target="_blank" rel="noopener" href="https://repository.tudelft.nl/file/File_c22296e2-2016-441e-b28c-66ff6afba4de">전력가격 예측 벤치마크</a></p>
+<p>후보 입력은 가격시차, 당시 수요예측·실수요 시차, 공급·운영예비력, 연료가격·환율·열량단가, 발전원별 가용성·정비·고장, 기상·재생에너지 전망, 송전·연료·환경 제약, 달력과 규칙버전이다. KPX 발전계획도 수요·입찰·비용·예비력·송전제약을 사용하므로 단순 가격 자기회귀만이 아니라 구조적 외생변수를 후보로 검증해야 한다. <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=76737&amp;seq=4">KPX 전력시장운영규칙</a></p>
+<h4 id="63">6.3 비교할 모델군</h4>
+<p>동일한 rolling-origin 조건에서 다음을 비교한다.</p>
+<ol>
+<li>Naive: D-1, D-7, 요일조건·최근창 중앙값</li>
+<li>통계·선형: ARX/SARX, LASSO·elastic-net 기반 LEAR</li>
+<li>Tree ML: XGBoost·LightGBM·Random Forest</li>
+<li>Deep sequence: DNN, LSTM/GRU, TCN/TFT·Transformer</li>
+<li>시계열 파운데이션 모델: Chronos·TimesFM 등 zero/few-shot·fine-tune challenger</li>
+<li>Ensemble·확률후처리: 단순·가중앙상블, QRA, conformal·distributional calibration</li>
+</ol>
+<p>전력가격 예측 비교문헌은 여러 시장·연도에서 동일조건 벤치마크를 사용할 필요성을 강조하고 LEAR와 DNN을 강한 공개 기준모델로 제시한다. 특정 deep model의 우위나 tree boosting의 타 분야 성과를 UGPS SMP에서 보편적 우위로 간주해서는 안 된다. <a target="_blank" rel="noopener" href="https://research.tudelft.nl/en/publications/forecasting-day-ahead-electricity-prices-a-review-of-state-of-the/">전력가격 예측 리뷰</a>, <a target="_blank" rel="noopener" href="https://repository.tudelft.nl/file/File_c22296e2-2016-441e-b28c-66ff6afba4de">LEAR·DNN 벤치마크</a>, <a target="_blank" rel="noopener" href="https://jesuslago.com/wp-content/uploads/Lago2018b.pdf">Deep-learning 평가</a>, <a target="_blank" rel="noopener" href="https://kdd.org/kdd2016/papers/files/rfp0697-chenAemb.pdf">XGBoost</a></p>
+<p>파운데이션 모델은 대규모 사전학습과 zero-shot 능력 때문에 challenger가 될 수 있지만, 한국 SMP 또는 평가기간이 사전학습에 포함됐는지, 시장 레짐 변화와 외생변수 의존성을 제대로 처리하는지 별도 검증해야 한다. 이 위험에 관한 최신 전력가격 평가는 아직 단일 사전연구 수준이므로 강한 결론으로 사용하지 않는다. ⚠️ <strong>약한 근거</strong> <a target="_blank" rel="noopener" href="https://research.google/blog/a-decoder-only-foundation-model-for-time-series-forecasting/">TimesFM</a>, <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2607.02623">전력가격 foundation-model 평가</a></p>
+<h4 id="64">6.4 실행 가능한 백테스트 프로토콜</h4>
+<ol>
+<li>원천데이터를 수신 즉시 불변 저장하고 공개·수신·수정시각을 기록한다.</li>
+<li>매 과거 <code>forecast_origin</code>에서 당시 이용 가능했던 스냅샷만 재구성한다.</li>
+<li>랜덤분할을 금지하고 outer rolling-origin과 내부 temporal CV를 적용한다.</li>
+<li>스케일링·결측대체·feature selection·튜닝도 각 학습창 안에서만 수행한다.</li>
+<li>모든 모델에 동일 origin, 동일 as-of 입력, 동일 평가일과 실패·기권 분모를 적용한다.</li>
+<li>점예측과 별도로 분위수·구간·시나리오를 생성하고 보정한다.</li>
+<li>급등과 한계자원은 별도 분류기로 평가하고 가격분포와의 일관성을 검사한다.</li>
+<li>동일 origin의 예측을 M-core 시나리오에 전달해 현행안 대비 regret·손익·제약위반을 계산한다.</li>
+<li>champion은 고정하고 challenger는 shadow 운영 후 승인된 경우에만 승격한다.</li>
+</ol>
+<h4 id="65">6.5 평가체계</h4>
+<table>
+<thead>
+<tr>
+<th>평가트랙</th>
+<th>지표</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>점예측</td>
+<td>MAE, RMSE, naive 대비 rMAE/rRMSE, 급등구간 가중오차</td>
+</tr>
+<tr>
+<td>확률예측</td>
+<td>pinball loss, CRPS, 50/80/90% coverage·구간폭, PIT·quantile reliability</td>
+</tr>
+<tr>
+<td>급등</td>
+<td>Brier·log loss, PR-AUC, precision·recall, 경보 선행시간, 미탐 경제손실</td>
+</tr>
+<tr>
+<td>한계자원</td>
+<td>Top-1/Top-k, macro-F1, log loss, calibration, unknown·기권 selective risk</td>
+</tr>
+<tr>
+<td>안정성</td>
+<td>계절·시간대·규칙·연료·가격레짐별 신뢰구간과 paired test</td>
+</tr>
+<tr>
+<td>경제가치</td>
+<td>현행안·완전정보 상한 대비 realized value, regret, downside/CVaR</td>
+</tr>
+<tr>
+<td>운영</td>
+<td>데이터·추론 SLA, 기권률, drift, 재현률과 롤백 가능성</td>
+</tr>
+</tbody>
+</table>
+<p>확률적 SMP는 quantile regression averaging 등으로 예측구간을 만들 수 있으며 명목 coverage와 실제 포괄률·구간폭을 함께 검증해야 한다. 평균 MAE가 개선되더라도 확률보정, 급등 미탐, 경제적 regret나 운영지연이 악화되면 모델을 승격하지 않는다. <a target="_blank" rel="noopener" href="https://link.springer.com/article/10.1007/s00180-014-0523-0">QRA 전력가격 예측</a>, <a target="_blank" rel="noopener" href="https://arxiv.org/abs/1811.08604">경제적 예측평가</a></p>
+<h4 id="66">6.6 한계발전기 예측의 데이터 한계</h4>
+<p>공개 시간별 SMP API는 지역, 거래일·시간과 SMP를 제공하지만 발전기 단위 한계발전기 라벨을 제공하지 않는다. 따라서 <code>KPX 공식 한계발전기</code>, <code>M-core 모의 한계발전기</code>, <code>AI 추정 한계자원</code>을 구분해야 한다. 공식 라벨을 확보하지 못하면 연료·기술·비용구간 대리 클래스, Top-k와 <code>unknown</code>, <code>label_confidence</code>를 사용하고 proxy 성능을 공식 정확도로 보고해서는 안 된다. <a target="_blank" rel="noopener" href="https://www.data.go.kr/data/15076302/openapi.do">공공데이터포털 SMP API</a></p>
+<h4 id="67">6.7 드리프트·재학습·중지조건</h4>
+<p>가격·feature 분포, residual, 예측구간 coverage·PIT, 급등 Brier, 한계분류 calibration, 경제적 regret를 이동창으로 모니터링한다. 규칙변경은 단순 drift로 자동학습하지 않고 별도 변경이벤트로 검토한다. 새 시장·LPG 레짐, 중요 입력지연, 미승인 규칙, 라벨 신뢰도 부족, 확률구간 붕괴나 마감 초과 시 제한모드·기권으로 전환한다. NIST는 배포된 AI의 실환경 신뢰성과 동적 입력에 따른 예기치 않은 출력을 지속 모니터링할 필요성을 제시한다. <a target="_blank" rel="noopener" href="https://www.nist.gov/publications/challenges-monitoring-deployed-ai-systems-center-ai-standards-and-innovation">NIST 배포 AI 모니터링</a></p>
+<p>운영 재학습은 <code>성능·보정·regret 임계값 초과 → 재학습 후보 생성 → 시간순 백테스트 → shadow challenger → 독립검증 → 사람 승인 → 승격·롤백</code> 순으로 수행한다. UGPS의 급등임계값, 위험선호, 경제가치 산식, 수용기준, drift threshold와 재학습주기는 내부 기준선·비용함수와 담당자 승인을 통해 확정해야 한다.</p>
+<h2 id="c-aim-core">C. 예측 AI–M-core 연계</h2>
+<p>C는 미래 구축안에만 적용된다. 현행 UGPS 업무의 기준선에는 M-core를 넣지 않고, <code>불변 원천 → 공통 표준모델 → AI 확률예측 → 버전형 M-core 어댑터 → M-core 실행 → 결과 진단 → 조정·정비 후보 → 사람 승인</code>의 폐루프를 별도 To-Be 계층으로 구축한다. AI는 불확실성을 예측하고, M-core는 주어진 비용·기술·시장 제약 아래 시나리오를 계산하며, 담당자는 제출·운전·정비 위험을 최종 승인한다.</p>
+<h3 id="part-7-ai-m-core">Part 7. 예측 AI와 M-core 역할 분담 및 인터페이스</h3>
+<h4 id="71">7.1 역할과 책임 경계</h4>
+<table>
+<thead>
+<tr>
+<th>주체</th>
+<th>책임</th>
+<th>책임지지 않는 영역</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>예측 AI</td>
+<td>SMP·수요·재생에너지·연료비 등 확률분포, 급등·한계자원 가능성, 불확실성·기권</td>
+<td>물리·계약 하드제약 확정, 입찰·정비 승인</td>
+</tr>
+<tr>
+<td>M-core</td>
+<td>승인된 입력과 규칙 아래 발전계획·시장 시나리오 계산, 제약·비용 결과 반환</td>
+<td>미래의 실제 SMP 보장, 미등록 UGPS 제약 추정</td>
+</tr>
+<tr>
+<td>연계 플랫폼</td>
+<td>표준화, 스키마 검증, 실행 오케스트레이션, 계보·로그·결과 대사</td>
+<td>업무판단을 임의로 대체</td>
+</tr>
+<tr>
+<td>UGPS 담당자</td>
+<td>가정·예외·조정·재실행·입찰·정비 최종 승인</td>
+<td>근거 없는 수기 덮어쓰기</td>
+</tr>
+<tr>
+<td>KPX</td>
+<td>공식 시장규칙·계획·급전·계량·정산</td>
+<td>UGPS 내부 최적화의 승인</td>
+</tr>
+</tbody>
+</table>
+<p>AI와 M-core가 모두 SMP 숫자를 만들더라도 의미는 다르다. AI 결과는 당시 이용 가능한 정보에 대한 <strong>확률전망</strong>이고, M-core 결과는 특정 입력·비용·제약을 고정한 <strong>조건부 시장모의</strong>다. 두 값을 단순 평균하거나 하나를 정답으로 선택하지 말고, 입력조건과 기준시점을 맞춘 뒤 차이의 원인을 진단해야 한다. NIST AI RMF도 사용맥락·책임·사람 감독·시험근거를 명시하도록 요구한다. <a target="_blank" rel="noopener" href="https://airc.nist.gov/airmf-resources/airmf/5-sec-core/">NIST AI RMF Core</a>, <a target="_blank" rel="noopener" href="https://www.energy.gov/oe/power-system-data-analytics">DOE Power System Data Analytics</a></p>
+<h4 id="72-m-core">7.2 M-core 공개근거의 한계</h4>
+<p>국내 전력시장 연구에서 M-core를 시장모의 도구로 언급한 간접 자료는 있으나, 공급사 공식 기능표·입출력 스키마·API·CLI·오류코드·라이선스 및 동시실행 조건을 확인할 공개 문서는 찾지 못했다. 따라서 UGPS 적용 기능은 아직 확정할 수 없다. ⚠️ <strong>약한 근거</strong> <a target="_blank" rel="noopener" href="https://journal.keei.re.kr/articles/xml/yqWa/">에너지경제연구원 논문</a>, <a target="_blank" rel="noopener" href="https://www.nabo.go.kr/board/file/down.do?fid=33316951">국회예산정책처 자료</a></p>
+<p>구축 착수 전 공급사 기술실사와 샘플 수용시험으로 다음을 확인한다: 실행방식(API·CLI·batch·GUI), 필수·선택 입력, 시간해상도, 단위·식별자, 시장규칙 지원범위, 출력·오류코드, 결정성, 라이선스, 동시성, 타임아웃, headless 실행, 재배포·감사 권한. 충족하지 못한 기능은 <code>[uncertain]</code>으로 남기고 GUI 자동화는 최후의 대안으로 둔다.</p>
+<h4 id="73">7.3 버전형 인터페이스 계약</h4>
+<p>공통 의미모델은 IEC CIM의 발전·시장 프로파일을 참고하되, M-core 고유 필드는 어댑터 내부에 격리한다. CIM 준수는 실제 UGPS·KPX 코드가 자동으로 일치한다는 뜻이 아니므로 명시적 매핑표와 유효기간이 필요하다. <a target="_blank" rel="noopener" href="https://webstore.iec.ch/en/publication/20191">IEC 61970-301 CIM</a>, <a target="_blank" rel="noopener" href="https://webstore.iec.ch/en/publication/31487">IEC 62325-301 Market CIM</a></p>
+<p>각 실행 계약은 <code>contract_version</code>, <code>as_of</code>, <code>market_region</code>, <code>market_rule_version</code>, <code>scenario_id</code>, <code>asset/configuration</code>, <code>fuel</code>, <code>capacity/technical constraints</code>, <code>cost assumptions</code>, <code>forecast_distribution</code>, <code>maintenance/outage</code>, <code>units</code>, <code>quality flags</code>를 입력에 포함한다. 출력은 <code>run_id</code>, <code>engine/template version</code>, <code>status</code>, <code>SMP·generation schedule</code>, <code>marginal resource</code>, <code>binding constraints</code>, <code>cost components</code>, <code>warnings/errors</code>, <code>started/finished_at</code>, <code>output hash</code>를 반환한다. 스키마·단위·업무규칙 중 하나라도 불일치하면 fail-closed로 실행을 막는다.</p>
+<h4 id="74">7.4 결과 불일치 처리</h4>
+<p>불일치는 <code>입력 품질 → 기준시점·지역·규칙 → 기술·비용제약 → 실행상태 → AI 분포·M-core 결과 → 실제 계획·정산</code> 순서로 좁힌다. 결과 차이가 있다고 즉시 Input을 조정하지 않고, 동일 조건 재실행과 민감도·반사실 비교를 거친다. 조정안에는 대상 필드, 현재값·제안값, 근거, 예상효과, 위험, 신뢰도, 승인자와 롤백값을 포함한다. 최신 KPX 규칙 버전도 실행별로 고정해야 한다. <a target="_blank" rel="noopener" href="https://kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=77395&amp;seq=5">KPX 전력시장운영규칙</a></p>
+<h3 id="part-8-m-core-input">Part 8. 데이터 자동 표준화와 M-core Input 생성</h3>
+<h4 id="81">8.1 목표 데이터 흐름</h4>
+<p>표준화 파이프라인은 <code>원천 수신 → 불변 raw 저장 → source contract 검사 → 공통 canonical 변환 → 의미·물리 품질검사 → 품질 승인 snapshot → AI feature/forecast → M-core 전용 adapter → input package</code>로 구성한다. 원본, 표준값, 변환식과 M-core 전달값을 모두 보존해 어느 값이 어디서 바뀌었는지 추적한다. W3C PROV는 엔티티·활동·행위자의 계보 표현을 제공하고, NIST는 ML 수명주기 메타데이터의 체계적 기록을 강조한다. <a target="_blank" rel="noopener" href="https://www.w3.org/TR/prov-o/">W3C PROV-O</a>, <a target="_blank" rel="noopener" href="https://www.nist.gov/publications/machine-learning-lifecycle-explorer-leverage-lifecycle-metadata-logically">NIST ML Lifecycle Metadata</a></p>
+<h4 id="82">8.2 공통 표준모델</h4>
+<table>
+<thead>
+<tr>
+<th>영역</th>
+<th>필수 표준화 항목</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>시간</td>
+<td>거래일·거래구간, timezone, event/publication/ingestion/available_at, revision/effective interval</td>
+</tr>
+<tr>
+<td>자산</td>
+<td>법인·발전소·블록·GT·ST·계량점 계층 ID, 유효기간 alias</td>
+</tr>
+<tr>
+<td>시장</td>
+<td>육지/제주, 현행/개편 모드, 규칙·비용평가·입찰 버전</td>
+</tr>
+<tr>
+<td>값</td>
+<td>원단위, 표준단위, 발전단/송전단, 변환식, 정밀도·허용오차</td>
+</tr>
+<tr>
+<td>상태</td>
+<td>정상·정비·고장·제약, LNG/LPG, GT 조합, 확정·개정·추정</td>
+</tr>
+<tr>
+<td>품질</td>
+<td>결측·중복·stale·imputed·outlier·quarantine 사유와 승인자</td>
+</tr>
+<tr>
+<td>계보</td>
+<td>source record, checksum, 변환 코드·스키마·모델 버전, run_id</td>
+</tr>
+</tbody>
+</table>
+<p>시간은 RFC 3339 형식과 명시적 시간대를 사용하되 거래시간 표기와 DST가 없는 한국 표준시의 업무규칙을 별도 검증한다. JSON Schema는 구조·형식 검증에 쓰고, 용량합계·최소≤최대·램프·연료·조합·규칙 유효기간 같은 의미·물리 검증은 별도 엔진에서 수행한다. <a target="_blank" rel="noopener" href="https://www.rfc-editor.org/info/rfc3339/">RFC 3339</a>, <a target="_blank" rel="noopener" href="https://json-schema.org/draft/2020-12/json-schema-validation">JSON Schema 2020-12 Validation</a>, <a target="_blank" rel="noopener" href="https://www.iso.org/standard/81860.html">ISO/IEC 5259-1</a></p>
+<h4 id="83-source-contract">8.3 Source contract와 품질 게이트</h4>
+<p>데이터셋마다 소유자, 원천, 접근방식, 스키마, 갱신주기, 예상도착·최대연령, 단위, 키, 개정정책, SLA, 대체경로와 장애연락처를 계약으로 둔다. 품질 게이트는 순서대로 <code>수신·체크섬 → 스키마 → 키·중복 → 시간정렬 → 단위·부호 → 범위·물리불변식 → 교차대사 → 신선도·개정 → 정보가용시점</code>을 검사한다. stale·추정값은 정상값으로 숨기지 않고 상태와 사용기한을 전파한다.</p>
+<p>공공 시간별 SMP API는 백필·대사에 유용하지만 승인, 호출량, 서비스 가용성 조건이 있으므로 계약·장애시험 없이 운영 주원천으로 가정하지 않는다. <a target="_blank" rel="noopener" href="https://www.data.go.kr/data/15076302/openapi.do">공공데이터포털 시간별 SMP API</a></p>
+<h4 id="84-m-core-input">8.4 M-core Input 어댑터</h4>
+<p>canonical snapshot은 공급사 독립 상태로 고정하고, 별도 버전의 adapter가 M-core 파일/API 필드, 코드값, 단위, 행순서와 정밀도로 변환한다. Input package에는 데이터 본문뿐 아니라 manifest, schema/adapter/template version, source snapshot IDs, quality report, hash와 승인상태를 포함한다. 생성 후 M-core schema 검사, 역변환·합계 대사, golden sample 비교를 통과해야 실행 큐로 이동한다. 인터페이스가 API라면 OpenAPI로 요청·응답·오류를 계약화한다. <a target="_blank" rel="noopener" href="https://spec.openapis.org/oas/v3.0.4.html">OpenAPI 3.0.4</a></p>
+<p>과거 재현성은 최신값 덮어쓰기가 아니라 <code>available_at &lt;= forecast_origin</code>인 당시 snapshot으로 확보한다. 최신 운영뷰와 과거 의사결정 snapshot을 동시에 유지하고, 수정값은 새 revision으로 추가한다.</p>
+<h3 id="part-9-m-core">Part 9. M-core 자동실행과 결과 수집</h3>
+<h4 id="91">9.1 자동화 원칙과 상태기계</h4>
+<p>자동화 인터페이스 우선순위는 <code>공식 API/CLI → 공급사 batch interface → 통제된 파일 drop → GUI/RPA</code>다. GUI/RPA는 세션, 해상도, 포커스와 팝업에 취약하므로 비대화형 수단이 없을 때만 사용한다. 무인 데스크톱 실행은 로그인 세션·권한·보안 및 앱 호환성 제약을 별도로 검증해야 한다. <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/power-automate/desktop-flows/run-unattended-desktop-flows">Microsoft unattended desktop flow 지침</a></p>
+<p>실행은 <code>RECEIVED → VALIDATED → QUEUED → RUNNING → COLLECTED → VERIFIED → APPROVED → PUBLISHED</code> 상태로 관리한다. 실패상태는 <code>REJECTED</code>, <code>TIMED_OUT</code>, <code>FAILED</code>, <code>QUARANTINED</code>, <code>CANCELLED</code>로 분리한다. 각 전이는 시간, 주체, 입력·출력 hash, 오류코드와 승인근거를 남긴다.</p>
+<h4 id="92-run-manifest">9.2 Run manifest와 멱등성</h4>
+<p><code>run_id</code>와 멱등키는 최소한 <code>decision_date + market_region + scenario + input_snapshot_hash + engine/template version</code>으로 만든다. 동일 키 재요청은 새 결과를 중복 게시하지 않고 기존 상태를 반환한다. manifest에는 트리거, forecast/model version, adapter/schema, M-core executable/config, OS/runtime, license, parameters, seed, input/output 경로·hash, 시작·종료, exit code, warnings, 승인·게시 버전을 기록한다. 로그와 trace에는 공통 run_id를 넣는다. <a target="_blank" rel="noopener" href="https://opentelemetry.io/docs/what-is-opentelemetry/">OpenTelemetry 개요</a>, <a target="_blank" rel="noopener" href="https://opentelemetry.io/docs/specs/otel/logs/">OpenTelemetry Logs</a></p>
+<h4 id="93">9.3 트리거·재시도·동시성</h4>
+<p>정기 트리거는 거래마감에서 역산한 <code>latest_safe_start</code> 이전에만 새 실행을 시작하고, 데이터·규칙·정비 변경 이벤트는 영향범위를 계산해 필요한 시나리오만 재실행한다. 재시도는 일시적 I/O·네트워크·라이선스 오류에 한해 지수 backoff와 retry budget을 적용하며 스키마·물리·규칙 오류는 자동 재시도하지 않는다. 스케줄러가 중복 시작할 수 있으므로 exactly-once를 가정하지 않고 멱등 실행·게시로 방어한다. <a target="_blank" rel="noopener" href="https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/">Kubernetes CronJob</a>, <a target="_blank" rel="noopener" href="https://kubernetes.io/docs/concepts/workloads/controllers/job/">Kubernetes Job</a></p>
+<p>M-core의 라이선스·동시성·출력격리 특성은 공개 확인되지 않았다. 수용시험 전에는 단일 worker로 운용하고, 병렬시험에서 결과 격리·결정성·라이선스 준수가 확인된 뒤 슬롯을 확대한다.</p>
+<h4 id="94">9.4 결과 검증·원자적 게시·복구</h4>
+<p>프로세스 exit code 0은 업무적으로 유효한 결과를 보장하지 않는다. 출력 존재·완결성, schema, 기간·건수, 입력과의 key coverage, 수요-공급·용량·기동·램프 등 불변식, NaN/overflow, 반복실행 일치와 golden case를 검사한 뒤 임시영역에서 승인영역으로 원자적으로 게시한다. 실패 결과는 정상 결과와 섞지 않고 quarantine한다.</p>
+<p>타임아웃·실패 시 원인코드, 마지막 정상단계, 재실행 가능성, 마감잔여시간을 제시하고 수동 모드로 전환한다. 과거 성공결과를 재사용하려면 <code>STALE</code>, 원 기준시각, 변경된 입력과 위험을 표시하고 사람 승인을 받는다. 계정·비밀은 최소권한과 분리된 서비스계정으로 관리하며 전력시스템 연계 보안은 IEC 62351 계열 통제를 참고한다. <a target="_blank" rel="noopener" href="https://syc-se.iec.ch/deliveries/cybersecurity-guidelines/security-standards-and-best-practices/iec-62351/">IEC 62351 안내</a>, <a target="_blank" rel="noopener" href="https://www.nist.gov/news-events/news/2024/02/nist-releases-version-20-landmark-cybersecurity-framework">NIST CSF 2.0</a></p>
+<h3 id="part-10-input">Part 10. Input 조정 필요성 진단</h3>
+<h4 id="101">10.1 진단은 차이가 아니라 원인을 판정한다</h4>
+<p>AI 예측과 M-core 결과의 차이는 오류의 충분조건이 아니다. 확률전망과 조건부 모의의 질문이 다르거나, 기준시각·규칙·시나리오가 다르면 정상적인 차이다. 진단은 다음 7개 게이트를 순차 적용한다.</p>
+<ol>
+<li><strong>데이터 게이트:</strong> 결측·중복·stale·단위·시간·revision·정보가용성</li>
+<li><strong>실행 게이트:</strong> 버전·exit code·로그·출력완결성·재현성</li>
+<li><strong>실현가능성 게이트:</strong> 용량·GT 조합·램프·최소운전/정지·연료·정비·계통 제약</li>
+<li><strong>확률 일관성 게이트:</strong> M-core 결과가 AI 분위수·시나리오 범위 안인지, 급등·한계자원 확률과 일관적인지</li>
+<li><strong>기준안·실적 잔차 게이트:</strong> 현행 계획, 실제 SMP·발전량과의 시간·레짐별 잔차</li>
+<li><strong>민감도·반사실 게이트:</strong> 후보 입력을 변화시킨 재실행과 예상효과·부작용</li>
+<li><strong>경제적 중요도 게이트:</strong> 손익·downside·제약위반·마감 영향이 조정비용보다 큰지</li>
+</ol>
+<p>확률예측은 적절한 scoring rule과 calibration으로 평가하고, 배포 후 잔차·입력분포·성능을 지속 모니터링한다. <a target="_blank" rel="noopener" href="https://sites.stat.washington.edu/raftery/Research/PDF/Gneiting2007jasa.pdf">Proper Scoring Rules</a>, <a target="_blank" rel="noopener" href="https://www.nist.gov/publications/challenges-monitoring-deployed-ai-systems-center-ai-standards-and-innovation">NIST 배포 AI 모니터링</a></p>
+<h4 id="102">10.2 판정과 승인 경계</h4>
+<table>
+<thead>
+<tr>
+<th>판정</th>
+<th>조건</th>
+<th>후속조치</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NO_CHANGE</code></td>
+<td>차이가 설명 가능하고 제약·경제 임계값 이내</td>
+<td>기록 후 계속</td>
+</tr>
+<tr>
+<td><code>REVIEW</code></td>
+<td>원인 또는 영향이 불확실, 경계값·신규 레짐</td>
+<td>담당자 검토·추가자료</td>
+</tr>
+<tr>
+<td><code>ADJUST_AND_RERUN</code></td>
+<td>수정 가능한 입력원인이 확인되고 반사실 개선이 검증됨</td>
+<td>제안값 승인 후 새 run_id로 재실행</td>
+</tr>
+<tr>
+<td><code>STOP</code></td>
+<td>데이터·규칙·제약·실행의 중대 오류 또는 안전·마감 위험</td>
+<td>게시·자동연계 중지, 수동 절차</td>
+</tr>
+</tbody>
+</table>
+<p>자동조정은 확정 원천의 단위·코드·중복 같은 비경제적 기계정정에 한정한다. 기저발전량, 연료, 정비, 비용·제약은 사람 승인 없이는 변경하지 않는다. STOP 임계값은 미탐 손실뿐 아니라 과도한 차단의 기회비용도 함께 검증한다. NIST AI RMF는 위험대응과 사람의 감독·문서화를 운영맥락에 맞게 정의하도록 한다. <a target="_blank" rel="noopener" href="https://airc.nist.gov/airmf-resources/airmf/5-sec-core/">NIST AI RMF Core</a></p>
+<h4 id="103">10.3 조정 제안 계약</h4>
+<p>각 제안은 <code>cause_code</code>, <code>target field</code>, <code>current/proposed value·unit</code>, <code>allowable range</code>, <code>evidence</code>, <code>confidence</code>, <code>affected hours/assets</code>, <code>baseline vs counterfactual</code>, <code>expected value/downside</code>, <code>constraint impact</code>, <code>deadline</code>, <code>approver</code>, <code>rollback</code>을 포함한다. 원인코드는 데이터·실행·규칙·제약·예측·시나리오·경제성으로 구분한다.</p>
+<p>국소 민감도와 shadow price는 후보를 빠르게 선별하는 참고치지만, 비선형·정수 기동과 활성제약이 바뀌는 큰 조정에서는 완전한 재실행으로 확인해야 한다. 이 한계에 대한 본 조사 근거는 중간 신뢰도의 사전연구도 포함하므로 실제 M-core에서 검증한다. ⚠️ <strong>약한 근거</strong> <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2205.13605">Optimization Sensitivity 사전연구</a></p>
+<p>CUSUM·EWMA는 지속적인 잔차이동 탐지에 사용할 수 있지만 자기상관·레짐별 기준선을 반영하고, 통계적 편차와 경제적 중요도를 분리한다. <a target="_blank" rel="noopener" href="https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc323.htm">NIST CUSUM 설명</a></p>
+<h3 id="part-11-input">Part 11. 기저발전량 조정 최적화와 예방정비 Input 연계</h3>
+<h4 id="111">11.1 서로 다른 두 시간축</h4>
+<p>단기 트랙은 거래일·시간대의 기저발전량, GT 조합, 기동·정지와 LNG/LPG 선택을 다루고, 중장기 트랙은 상태·열화·잔여수명과 정비 후보창을 다룬다. 두 트랙을 하나의 자동결정으로 합치지 않고, 단기 운전이 장기 열화·기동횟수에 미치는 비용과 정비창의 발전 기회비용만 공통 지표로 연결한다.</p>
+<p>UGPS는 LNG 1,212MW, LPG 1,171MW의 듀얼연료 복합발전이며 GT 2기·ST 1기 구조이므로 연료와 조합에 따라 가능한 출력·효율이 달라진다. <a target="_blank" rel="noopener" href="https://www.ulsangps.com/kr/html/product.html">UGPS 발전설비</a></p>
+<h4 id="112">11.2 단기 발전·연료 최적화</h4>
+<p>결정변수는 시간대별 GT on/off·기동/정지, GT/ST 조합, 기저발전량·상향/하향 여유, LNG/LPG 사용과 재고·전환상태다. 목적함수는 <code>예상 전력시장 공헌가치 - 연료비 - 기동정지비 - 변동 O&amp;M - 배출·열화·전환비 - 위험패널티</code>로 두되, KPX 정산식과 사내 원가 정의가 확인되기 전에는 대리 손익으로 표시한다.</p>
+<p>제약에는 최대·최소출력, 램프, 최소운전·정지, 기동시간, GT/ST 조합, 연료별 용량·효율, 재고·터미널·배관·계약, 정비·고장, 운영예비력과 시장규칙을 포함한다. 전통적 unit commitment도 이러한 기술·비용 제약을 함께 푼다. <a target="_blank" rel="noopener" href="https://www.osti.gov/servlets/purl/1821121">Unit Commitment 연구</a>, <a target="_blank" rel="noopener" href="https://new.kpx.or.kr/boardDownload.es?bid=0030&amp;list_no=77395&amp;seq=5">KPX 전력시장운영규칙</a></p>
+<p>SMP·수요·연료·고장 불확실성은 AI의 보정된 시나리오로 전달하고 기대값뿐 아니라 downside와 CVaR을 평가한다. 시나리오가 많아 마감 내 계산이 어려우면 대표 시나리오를 축약하고, 시간제한 내 feasible incumbent와 optimality gap을 함께 보고한다. <a target="_blank" rel="noopener" href="https://www.osti.gov/pages/biblio/1356838">CVaR 기반 전력계획</a>, <a target="_blank" rel="noopener" href="https://www.osti.gov/biblio/1988713">Stochastic Unit Commitment</a></p>
+<h4 id="113-input">11.3 예방정비 Input 연결</h4>
+<p>정비 연계는 <code>상태·고장·정비이력 → 진단·RUL과 불확실성 → 안전·법정·OEM 제약 → 후보 기간 생성 → 기간별 M-core 시장 시나리오 → 발전 기회비용·고장위험·자원 충돌 비교 → 정비전문가 승인 → CMMS/EAM·KPX 정지계획 Input</code> 순서로 수행한다. AI RUL은 후보창을 좁히는 근거이지 안전판단과 전문가 승인을 대체하지 않는다. ISO 13381은 상태감시 기반 prognostics를, ISO 55001은 자산관리 의사결정 체계를 다룬다. <a target="_blank" rel="noopener" href="https://www.iso.org/standard/88029.html">ISO 13381-1</a>, <a target="_blank" rel="noopener" href="https://www.iso.org/standard/83054.html">ISO 55001</a>, <a target="_blank" rel="noopener" href="https://www.energy.gov/femp/operations-and-maintenance-best-practices-guide-release-3-0/chapter-5-types-maintenance-programs">DOE Predictive Maintenance</a></p>
+<p>정비 후보별로 설비·작업범위, earliest/latest date, 예상기간, 필요자원·부품, RUL 분포, 안전·법정 우선순위, 발전불가량, M-core 기회비용 분포, 대체기간 대비 차이, 제약·가정, 신뢰도와 승인상태를 출력한다. 안전·법정·OEM 하드 제약은 경제최적화가 침범할 수 없다.</p>
+<h4 id="114-fallback">11.4 권고와 fallback</h4>
+<p>권고안은 현행 기준안, 기대가치 최대안, 위험회피안, 정비우선안을 함께 제시하고 SMP·연료·고장 시나리오에 대한 민감도와 최악손실을 포함한다. M-core가 모든 확률·정비·목적함수를 직접 지원한다고 가정하지 않는다. 기능별 golden case와 수용시험으로 지원여부를 확인하고, 미지원 기능은 외부 최적화기 또는 제한된 시나리오 열거로 분리한다. 해를 찾지 못하거나 시간이 초과되면 마지막 승인 기준안으로 돌아가며 불가피한 수동조정을 기록한다.</p>
+<h2 id="d">D. 결과 분석 및 의사결정 지원</h2>
+<p>D는 AI 예측, M-core 모의, 승인된 계획, 실제 운전·계량·정산과 사건기록을 동일 key·기준시점으로 비교한다. 예측성능, 계획 실현가능성, 사업가치와 운영오류를 섞지 않고 각각 평가한 뒤 조정·재실행·무조치·중지 권고로 환류한다.</p>
+<h3 id="part-13-smp">Part 13. SMP·발전계획 결과와 경제성 분석</h3>
+<h4 id="131">13.1 세 층의 평가</h4>
+<ol>
+<li><strong>예측층:</strong> SMP 점·확률·급등·한계자원 성능과 calibration</li>
+<li><strong>계획층:</strong> 수요-공급, 용량·램프·기동·연료·정비 제약 준수, M-core 실행 안정성</li>
+<li><strong>가치층:</strong> 공식 정산현금, 연료·기동·O&amp;M·배출·열화·정비 기회비용, 현행안 대비 regret</li>
+</ol>
+<p>SMP 오차가 작아도 계획이 불가능하거나 비용이 높을 수 있고, 평균오차가 더 큰 위험회피 계획이 실제 downside를 줄일 수 있다. 따라서 세 층은 별도 KPI로 승인한다. 전력거래는 입찰·발전계획·급전·계량 뒤 초기·최종·수정정산으로 이어지므로 보고서도 정산 revision과 확정상태를 구분한다. <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/menu.es?mid=a10401030000">KPX 전력거래시스템</a></p>
+<h4 id="132">13.2 동일조건 비교 계약</h4>
+<p>모든 비교는 <code>market_region + trade interval + asset/configuration + fuel + forecast_origin/as_of + market_rule + plan/run/revision</code> key를 맞춘다. AI 예측, M-core 결과, 승인계획, 실제 급전·발전량과 정산을 서로 다른 시점의 최신값으로 섞지 않는다. 누락·기권·실패도 분모에서 제외하지 않고 상태로 집계한다.</p>
+<h4 id="133">13.3 경제성 브리지</h4>
+<p>운영 공헌가치의 기본 브리지는 다음과 같다.</p>
+<p><code>공식 정산 현금 − 연료비 − 기동·정지비 − 변동 O&amp;M − 배출·규제비용 − 열화비용 − 정비 기회비용 = 위험조정 공헌가치</code></p>
+<p>단순 <code>SMP × 발전량</code>은 설명용 대리값일 뿐 전체 매출·정산을 대표하지 않는다. 초기정산은 빠른 잠정 보고, 최종·수정정산은 재무확정 보고로 분리하고 금액마다 산식·단위·원천·revision을 표시한다. UGPS 내부 원가·계약·정산 세부식이 확인되기 전에는 예상치와 공식 현금을 명확히 구분한다.</p>
+<h4 id="134">13.4 개선효과와 귀속</h4>
+<p>동일 외생조건에서 <code>현행 계획 로직</code>, <code>AI+M-core 권고</code>, <code>실제 승인안</code>, <code>완전정보 상한</code>을 paired replay한다. 개선효과는 기준안 대비 공헌가치·downside·제약위반·수동시간 차이로, regret는 완전정보 또는 사전에 정한 oracle 대비 차이로 계산한다. 완전정보 regret는 성능상한이지 당시 달성 가능한 수익으로 보고하지 않는다. Unit commitment의 비용·제약 구조와 proper score를 각각 계획층·예측층에 사용한다. <a target="_blank" rel="noopener" href="https://www.osti.gov/servlets/purl/1821121">Unit Commitment 연구</a>, <a target="_blank" rel="noopener" href="https://sites.stat.washington.edu/raftery/Research/PDF/Gneiting2007jasa.pdf">Proper Scoring Rules</a></p>
+<p>인과귀속은 한 번에 한 요소를 바꾼 paired baseline과 승인·기각 이력을 사용한다. 모델, 데이터, M-core, 담당자 수정이 동시에 바뀐 기간은 결합효과로 표시하고 단일 원인으로 과장하지 않는다.</p>
+<h4 id="135-summary-report">13.5 자동 Summary Report</h4>
+<table>
+<thead>
+<tr>
+<th>독자</th>
+<th>첫 화면</th>
+<th>Drill-down</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>경영진</td>
+<td>공헌가치·downside·가용성·정비기회, 기준선 대비 변화, Top 5 예외</td>
+<td>월·레짐별 귀속과 확정상태</td>
+</tr>
+<tr>
+<td>시장·운영 담당자</td>
+<td>다음 거래일 SMP 분포, 계획·기저발전량, 제약·민감도, 승인대기</td>
+<td>시간대·GT·연료별 입력·결과</td>
+</tr>
+<tr>
+<td>데이터·모델 담당자</td>
+<td>신선도·품질, 성능·calibration·drift, 실행 SLA</td>
+<td>source/model/run 계보와 incident</td>
+</tr>
+<tr>
+<td>감사·재무</td>
+<td>공식 정산 revision, 산식·원천·승인·변경로그</td>
+<td>재현 패키지와 증적 링크</td>
+</tr>
+</tbody>
+</table>
+<p>보고서는 예외 우선으로 구성하고 각 숫자에 source/run/revision을 연결한다. 자동 서술은 승인된 metric template만 사용하며 확인되지 않은 인과·금액 설명은 생성하지 않는다. NIST AI RMF의 측정·문서화 원칙과 ISO 55001의 자산가치 의사결정 원칙을 적용한다. <a target="_blank" rel="noopener" href="https://airc.nist.gov/airmf-resources/airmf/5-sec-core/">NIST AI RMF Core</a>, <a target="_blank" rel="noopener" href="https://www.iso.org/standard/83054.html">ISO 55001</a></p>
+<h3 id="part-15">Part 15. 이상치·오류 탐지와 조정 권고</h3>
+<h4 id="151-7">15.1 7계층 이상·오류 분류</h4>
+<table>
+<thead>
+<tr>
+<th>계층</th>
+<th>대표 신호</th>
+<th>우선 대응</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L1 원천</td>
+<td>수신누락·중복·stale·revision 역전·센서 spike</td>
+<td>재수집·격리·원천확인</td>
+</tr>
+<tr>
+<td>L2 표준화/Input</td>
+<td>키·시간·단위·부호·매핑·합계 불일치</td>
+<td>변환 중지·adapter 수정</td>
+</tr>
+<tr>
+<td>L3 예측 AI</td>
+<td>분포이탈·calibration 붕괴·급등 미탐·기권 증가</td>
+<td>제한모드·challenger 재검증</td>
+</tr>
+<tr>
+<td>L4 M-core 실행</td>
+<td>timeout·crash·미완결 출력·비결정 결과·제약위반</td>
+<td>재실행·격리·수동복귀</td>
+</tr>
+<tr>
+<td>L5 시스템간 대사</td>
+<td>AI·M-core·계획·실적 key/조건 불일치</td>
+<td>기준시점·시나리오 정렬</td>
+</tr>
+<tr>
+<td>L6 사업·정산 규칙</td>
+<td>낡은 규칙·초기/최종/수정정산 불일치</td>
+<td>규칙버전·정산 대사</td>
+</tr>
+<tr>
+<td>L7 사람·절차</td>
+<td>미승인 변경·마감초과·반복 override·권한오류</td>
+<td>승인차단·RACI·교육</td>
+</tr>
+</tbody>
+</table>
+<p>시장 급등, 발전기 고장과 계통제약은 통계적으로 이상하지만 실제 사건일 수 있다. 따라서 <code>detected anomaly</code>와 <code>confirmed error</code>를 분리하고 사건·오류·신규 레짐·미확정을 라벨링한다. ISO 데이터 품질, NIST AI·사이버 위험관리와 IEC 62351 통제를 함께 적용한다. <a target="_blank" rel="noopener" href="https://www.iso.org/standard/81860.html">ISO/IEC 5259-1</a>, <a target="_blank" rel="noopener" href="https://airc.nist.gov/airmf-resources/airmf/5-sec-core/">NIST AI RMF Core</a>, <a target="_blank" rel="noopener" href="https://www.nist.gov/news-events/news/2024/02/nist-releases-version-20-landmark-cybersecurity-framework">NIST CSF 2.0</a>, <a target="_blank" rel="noopener" href="https://syc-se.iec.ch/deliveries/cybersecurity-guidelines/security-standards-and-best-practices/iec-62351/">IEC 62351 안내</a></p>
+<h4 id="152">15.2 탐지방법의 경계</h4>
+<p>결정론 검사는 schema·필수값·범위·규칙버전·용량·램프·수급균형에, 대사는 원천-표준-Input-출력과 초기-최종-수정정산에 사용한다. 통계 검사는 robust z-score·계절기준선·CUSUM/EWMA로 잔차와 작은 지속변화를 찾고, change-point·drift는 레짐전환 후보를 탐지한다. ML 이상탐지는 고차원 상호작용의 후보순위를 정하는 보조수단으로 사용한다.</p>
+<p>민감도는 계층·영향도별 비용함수로 조정한다. 안전·규칙·정산 중대오류는 낮은 false-negative budget, 단순 예측편차는 제한된 alert budget을 적용하며 경보 묶음·억제·담당자별 라우팅으로 피로를 관리한다. 규칙 자체가 오래되면 결정론 검사도 잘못되므로 규칙버전·유효기간과 테스트를 필수화한다.</p>
+<h4 id="153-incident">15.3 Incident와 권고 계약</h4>
+<p>각 사건은 <code>incident_id</code>, 최초/최근 탐지시각, 거래시간·자산·계층, 증상, expected/observed, 사용규칙·임계값, source/run/model/adapter/M-core/revision, 원인가설·신뢰도, 영향 MW·원·마감·안전, 증거링크, 소유자, SLA, 상태, 승인·조치·검증·종료근거를 가진다.</p>
+<p>권고는 다음 네 가지로 제한한다.</p>
+<ul>
+<li><code>CORRECT_AND_RERUN</code>: 확정된 기계적 입력오류를 수정하고 새 run으로 재검증</li>
+<li><code>MANUAL_REVIEW</code>: 원인·영향이 불확실하거나 신규 레짐인 경우 담당자 판단</li>
+<li><code>NO_ACTION/MONITOR</code>: 실제 시장사건 또는 영향이 임계값 미만</li>
+<li><code>STOP/FALLBACK</code>: 안전·규칙·중대 데이터·실행 오류로 자동게시를 차단하고 승인 기준안 사용</li>
+</ul>
+<p>조정안은 Part 10의 계약을 그대로 사용하고 승인 전에는 추천에 머문다. 실제 정산 수정은 모델오류로 자동 귀속하지 않고 초기·최종·수정 revision과 계량·규칙·사후보정 사유를 대사한다. KPX의 계획·계량·다단계 정산 흐름을 기준으로 한다. <a target="_blank" rel="noopener" href="https://www.kpx.or.kr/menu.es?mid=a10401030000">KPX 전력거래시스템</a></p>
+<h4 id="154">15.4 통제된 피드백 폐루프</h4>
+<p><code>탐지 → triage → 원인확인 → 수정/무조치 → 재실행·검증 → 승인 → 종료 → 재발방지</code>를 사건관리 흐름으로 둔다. 승인·기각·수정값과 실제 결과는 학습후보 데이터에 기록하지만 즉시 온라인 학습하지 않는다. 라벨 품질검토, 시간순 백테스트, shadow challenger, 독립승인 후에만 모델·규칙·임계값을 승격하고 언제든 이전 버전으로 롤백한다. 자동화는 사람의 반복 판단을 기록·지원하되 입찰·운전·정비 책임을 이전하지 않는다.</p>
+<h2 id="a-tension-map">부록 A. Tension Map</h2>
+<table>
+<thead>
+<tr>
+<th>노드</th>
+<th>긴장 또는 불일치</th>
+<th>처리 원칙</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>연구 범위에서는 현행 M-core를 제외하지만 공개자료로 실제 비사용 여부는 확인되지 않음</td>
+<td>인터뷰·사용로그 확인 전 미확정</td>
+</tr>
+<tr>
+<td>1</td>
+<td>EPSIS는 공식 통계지만 일부 자료가 지연·가공됨</td>
+<td>학습·사후검증과 운영시점 입력 경로 분리</td>
+</tr>
+<tr>
+<td>1</td>
+<td>상업운전 개시가 공식 홈페이지에는 2024년 12월, 공시에는 12월 1일로 표시</td>
+<td>더 정밀한 공시일자를 데이터 경계로 사용</td>
+</tr>
+<tr>
+<td>1</td>
+<td>NIST·ISO는 일반 원칙을 제공하지만 UGPS KPI 임계값은 정하지 않음</td>
+<td>현행 기준선과 위험허용도 인터뷰로 수치 확정</td>
+</tr>
+<tr>
+<td>2</td>
+<td>LNG 1,212MW·LPG 1,171MW와 ISO 입찰최대 1,226.3MW가 공존</td>
+<td>허가/연료/발전단/ISO 기준을 별도 필드로 관리</td>
+</tr>
+<tr>
+<td>2</td>
+<td>연료 유연성과 3일 전 단일연료 신고 제약이 동시에 제시됨</td>
+<td>최신 KPX·사내 절차 확인 전 자동 연료권고 금지</td>
+</tr>
+<tr>
+<td>2</td>
+<td>95.4% 가동시간률과 발전량 기준 이용률이 다름</td>
+<td>KPI 명칭·분모·산식 분리</td>
+</tr>
+<tr>
+<td>2</td>
+<td>제주 실시간시장 전국 확대 예상과 2026년 제주 별도운영 상태가 다름</td>
+<td>현행 육지와 개편 시나리오 분리</td>
+</tr>
+<tr>
+<td>3</td>
+<td>KPX 외부 절차는 확인되나 UGPS 내부 전처리·승인절차는 미확인</td>
+<td>내부 워크스루·로그로 별도 확정</td>
+</tr>
+<tr>
+<td>3</td>
+<td>하루전계획 뒤 신뢰도계획·실시간 상태가 변경됨</td>
+<td>계획·입찰·급전·계량의 기준시점·버전 보존</td>
+</tr>
+<tr>
+<td>3</td>
+<td>KPX 정비절차는 확인되나 UGPS 내부 우선순위·CMMS 연계는 미확인</td>
+<td>정비조직·시스템 실사 필요</td>
+</tr>
+<tr>
+<td>3</td>
+<td>현행 M-core 비사용은 연구 전제이지 독립 증거가 아님</td>
+<td>설치·계정·실행·산출물 계보 검증</td>
+</tr>
+<tr>
+<td>3</td>
+<td>세부 인용 규칙 뒤 2026년 4월 개정본이 시행됨</td>
+<td>최신 조문·별표 차이 대조</td>
+</tr>
+<tr>
+<td>4</td>
+<td>자동화는 일관성을 높이지만 비공개 제약·짧은 이력이 남음</td>
+<td>운영값·입찰·정비 무인변경 금지</td>
+</tr>
+<tr>
+<td>4</td>
+<td>KPX 규칙은 내부 수작업·오류빈도를 입증하지 않음</td>
+<td>문제를 사실이 아닌 측정가설로 유지</td>
+</tr>
+<tr>
+<td>4</td>
+<td>예측정확도 개선과 수익개선은 동일하지 않음</td>
+<td>반사실 시나리오로 경제가치 별도 검증</td>
+</tr>
+<tr>
+<td>4</td>
+<td>이상탐지 민감도와 경보피로가 상충</td>
+<td>영향도 우선순위·false-alarm budget·오버라이드</td>
+</tr>
+<tr>
+<td>4</td>
+<td>재현용 고정 입력과 최신 운영뷰가 동시에 필요</td>
+<td>불변 스냅샷과 최신뷰 병행 보존</td>
+</tr>
+<tr>
+<td>4</td>
+<td>정비 경제성 최적화와 설비안전 판단의 책임이 다름</td>
+<td>AI 권고와 정비 승인 분리</td>
+</tr>
+<tr>
+<td>5</td>
+<td>평균정확도와 급등 미탐 최소화는 같은 목표가 아님</td>
+<td>점·확률·급등 KPI 별도 승인</td>
+</tr>
+<tr>
+<td>5</td>
+<td>확률·시나리오가 확정값으로 오해될 수 있음</td>
+<td>출력 유형·신뢰도·기권 라벨과 교육</td>
+</tr>
+<tr>
+<td>5</td>
+<td>빠른 자동화가 이상·체제전환 시 과신을 키울 수 있음</td>
+<td>기권·사람승인·자동중지 적용</td>
+</tr>
+<tr>
+<td>5</td>
+<td>AI–M-core 역할은 구분되나 M-core 실제 기능은 미확인</td>
+<td>기술실사 전 인터페이스 미확정</td>
+</tr>
+<tr>
+<td>5</td>
+<td>위험요인 설명을 실제 시장 인과로 오인할 수 있음</td>
+<td>설명을 확률·대리요인으로 표시</td>
+</tr>
+<tr>
+<td>5</td>
+<td>KPX 외부일정은 확인되나 UGPS 내부 승인 리드타임은 미확인</td>
+<td>내부 SLA·회의·제출시각 워크숍</td>
+</tr>
+<tr>
+<td>6</td>
+<td>전국 SMP는 장기학습 가능하나 UGPS 경제성 보정은 짧은 이력</td>
+<td>시장모델과 UGPS 보정모델 분리</td>
+</tr>
+<tr>
+<td>6</td>
+<td>짧은 학습창은 희소레짐을 잃고 긴 창은 낡은 레짐을 남김</td>
+<td>calibration window 실증비교</td>
+</tr>
+<tr>
+<td>6</td>
+<td>낮은 MAE가 보정·급등·경제가치 최선을 보장하지 않음</td>
+<td>다중 평가트랙 적용</td>
+</tr>
+<tr>
+<td>6</td>
+<td>파운데이션 모델은 빠르지만 오염·외생변수·구조변화 위험</td>
+<td>challenger·오염방지 평가로 제한</td>
+</tr>
+<tr>
+<td>6</td>
+<td>한계발전기 라벨 부족·다중정답이 허위정밀도를 만들 수 있음</td>
+<td>official/proxy/unknown·Top-k 분리</td>
+</tr>
+<tr>
+<td>6</td>
+<td>일일 재학습은 최신성이 좋지만 마감·재현·오류학습 위험</td>
+<td>고정 champion과 승인형 challenger</td>
+</tr>
+<tr>
+<td>6</td>
+<td>M-core 경제가치 평가에 모의 제약·비용오차가 섞일 수 있음</td>
+<td>통계성능과 시뮬레이션 가치 분리 보고</td>
+</tr>
+<tr>
+<td>7</td>
+<td>M-core 사용사례는 간접 확인되나 공식 인터페이스·기능 문서가 없음</td>
+<td>공급사 기술실사·기능별 수용시험 전 기능 미확정</td>
+</tr>
+<tr>
+<td>7</td>
+<td>AI 확률전망과 M-core 조건부 모의가 모두 SMP 숫자를 산출</td>
+<td>동일 정답으로 합치지 않고 질문·조건·불확실성 분리</td>
+</tr>
+<tr>
+<td>7</td>
+<td>CIM 공통 의미와 실제 UGPS·KPX·M-core 코드가 다를 수 있음</td>
+<td>명시적 매핑·유효기간·버전 관리</td>
+</tr>
+<tr>
+<td>7</td>
+<td>자동연계 속도와 잘못된 단위·시각·규칙의 확산 위험</td>
+<td>승인 게이트·fail-closed</td>
+</tr>
+<tr>
+<td>7</td>
+<td>블랙박스 감사요건과 도입속도가 상충</td>
+<td>재현·계보·오류계약을 최소 도입조건으로 설정</td>
+</tr>
+<tr>
+<td>7</td>
+<td>현행 M-core 제외와 미래 연계가 혼동될 수 있음</td>
+<td>As-Is와 To-Be 장·데이터·KPI 분리</td>
+</tr>
+<tr>
+<td>8</td>
+<td>CIM 재사용성과 M-core 고유 스키마 편의성이 상충</td>
+<td>고유 필드는 adapter 내부에 격리</td>
+</tr>
+<tr>
+<td>8</td>
+<td>최신 개정값과 과거 의사결정 재현성이 상충</td>
+<td>최신 view와 available_at snapshot 동시 보존</td>
+</tr>
+<tr>
+<td>8</td>
+<td>자동대체 연속성과 stale·추정값 오인 위험</td>
+<td>품질상태·최대연령·승인 강제</td>
+</tr>
+<tr>
+<td>8</td>
+<td>JSON 구조검사와 전력·설비 의미검사가 다름</td>
+<td>schema와 의미·물리 gate 분리</td>
+</tr>
+<tr>
+<td>8</td>
+<td>공공 API 편의성과 쿼터·가용성 위험</td>
+<td>계약·장애시험 후 주원천 여부 결정</td>
+</tr>
+<tr>
+<td>8</td>
+<td>단순 통합키와 발전설비·지역·연료 의미가 충돌</td>
+<td>계층키·유효기간 alias</td>
+</tr>
+<tr>
+<td>9</td>
+<td>스케줄·이벤트의 중복·누락 가능성</td>
+<td>at-least-once와 멱등 실행·게시</td>
+</tr>
+<tr>
+<td>9</td>
+<td>재시도 회복성과 마감·중복 위험</td>
+<td>retry budget·latest_safe_start</td>
+</tr>
+<tr>
+<td>9</td>
+<td>병렬처리량과 미확인 라이선스·동시성 제약</td>
+<td>수용시험 전 단일 worker</td>
+</tr>
+<tr>
+<td>9</td>
+<td>GUI 자동화 가능성과 세션·팝업 취약성</td>
+<td>API·CLI·batch 우선, GUI 최후수단</td>
+</tr>
+<tr>
+<td>9</td>
+<td>정상 프로세스 종료와 업무상 유효 출력이 다름</td>
+<td>출력 불변식 검증 후 원자적 게시</td>
+</tr>
+<tr>
+<td>9</td>
+<td>버전고정과 내부 seed·병렬·캐시의 비결정성</td>
+<td>반복실험·hash·허용오차 검증</td>
+</tr>
+<tr>
+<td>9</td>
+<td>과거 결과 재사용의 연속성과 stale 오인 위험</td>
+<td>명시적 STALE 라벨·사람 승인</td>
+</tr>
+<tr>
+<td>10</td>
+<td>AI 분포 밖 M-core 결과가 오류가 아닐 수 있음</td>
+<td>조건·규칙·시나리오 정렬 후 진단</td>
+</tr>
+<tr>
+<td>10</td>
+<td>자동조정 속도와 오원인 증폭 위험</td>
+<td>기계정정 외에는 승인형 조정</td>
+</tr>
+<tr>
+<td>10</td>
+<td>실제값의 강한 근거와 운영시점 부재</td>
+<td>사전진단과 사후검증 분리</td>
+</tr>
+<tr>
+<td>10</td>
+<td>CUSUM/EWMA 탐지력과 자기상관·레짐 오경보</td>
+<td>레짐별 기준선·비용기반 threshold</td>
+</tr>
+<tr>
+<td>10</td>
+<td>국소 민감도·shadow price 속도와 비선형 한계</td>
+<td>큰 조정은 완전 재실행</td>
+</tr>
+<tr>
+<td>10</td>
+<td>통계적 편차와 경제적 중요도가 불일치</td>
+<td>두 기준을 별도 gate로 평가</td>
+</tr>
+<tr>
+<td>10</td>
+<td>STOP 안전성과 과차단 기회비용</td>
+<td>true/false stop과 손실 공동 검증</td>
+</tr>
+<tr>
+<td>11</td>
+<td>단기이익과 장기 열화·고장위험이 상충</td>
+<td>시간축 분리, 열화·정비비용으로 연결</td>
+</tr>
+<tr>
+<td>11</td>
+<td>연료 단가와 계약·재고·효율·전환·배출 제약</td>
+<td>연료선택을 통합 제약문제로 모델링</td>
+</tr>
+<tr>
+<td>11</td>
+<td>확률·CVaR과 마감 내 계산시간이 상충</td>
+<td>시나리오 축약·time limit·gap 보고</td>
+</tr>
+<tr>
+<td>11</td>
+<td>feasible incumbent와 과신 위험</td>
+<td>기준안 개선·optimality gap 동시 표시</td>
+</tr>
+<tr>
+<td>11</td>
+<td>AI RUL 활용과 안전·법정·OEM 책임</td>
+<td>후보창 생성만 지원, 전문가 승인 유지</td>
+</tr>
+<tr>
+<td>11</td>
+<td>정비 기회비용과 고장·안전 위험이 충돌</td>
+<td>안전 hard constraint·위험수용권자 확정</td>
+</tr>
+<tr>
+<td>11</td>
+<td>M-core의 최적화·정비 기능 지원이 미확정</td>
+<td>기능별 golden case 수용시험</td>
+</tr>
+<tr>
+<td>13</td>
+<td>낮은 SMP 오차와 계획 실현가능성·경제가치가 불일치</td>
+<td>예측·계획·가치 KPI 분리</td>
+</tr>
+<tr>
+<td>13</td>
+<td>초기정산 속도와 최종 재무확정성이 상충</td>
+<td>report status·revision 분리</td>
+</tr>
+<tr>
+<td>13</td>
+<td>SMP×발전량의 단순성과 전체 정산 오해 위험</td>
+<td>대리값과 공식 현금 분리</td>
+</tr>
+<tr>
+<td>13</td>
+<td>완전정보 regret와 실제 달성가능 benefit이 다름</td>
+<td>성능상한으로만 표시</td>
+</tr>
+<tr>
+<td>13</td>
+<td>paired replay의 비교력과 모델가정 의존성</td>
+<td>귀속 불확실성·가정 공개</td>
+</tr>
+<tr>
+<td>13</td>
+<td>집계가치와 시간·GT별 예외 가시성이 상충</td>
+<td>경영요약+예외 drill-down</td>
+</tr>
+<tr>
+<td>13</td>
+<td>단기 공헌가치와 장기 열화비용 배부가 어려움</td>
+<td>기간·배부가정·민감도 표시</td>
+</tr>
+<tr>
+<td>13</td>
+<td>자동서술 속도와 근거 없는 인과·금액 위험</td>
+<td>metric template·source mapping 제한</td>
+</tr>
+<tr>
+<td>15</td>
+<td>실제 급등·고장이 통계적 이상으로 탐지됨</td>
+<td>anomaly와 confirmed error 분리</td>
+</tr>
+<tr>
+<td>15</td>
+<td>결정론 규칙 자체가 오래될 수 있음</td>
+<td>규칙버전·유효기간·회귀시험</td>
+</tr>
+<tr>
+<td>15</td>
+<td>민감한 임계값과 경보피로가 상충</td>
+<td>계층·영향별 alert budget</td>
+</tr>
+<tr>
+<td>15</td>
+<td>AI와 M-core 의미 차이 때문에 단순오차 순위가 왜곡</td>
+<td>동일조건 대사·원인진단</td>
+</tr>
+<tr>
+<td>15</td>
+<td>정산 수정이 모델오류처럼 보일 수 있음</td>
+<td>초기·최종·수정 revision 대사</td>
+</tr>
+<tr>
+<td>15</td>
+<td>자동조정 속도와 오원인 증폭 위험</td>
+<td>승인·재검증 전 추천에 한정</td>
+</tr>
+<tr>
+<td>15</td>
+<td>사건피드백과 잘못된 라벨의 즉시학습 위험</td>
+<td>검토·백테스트·shadow·승인 후 승격</td>
+</tr>
+</tbody>
+</table>
+<h2 id="b-weak-evidence-ledger">부록 B. Weak-Evidence Ledger</h2>
+<table>
+<thead>
+<tr>
+<th>노드</th>
+<th>약한 근거 주장</th>
+<th>약한 이유</th>
+<th>후속 확인</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2</td>
+<td>2025년 당시 3일 전에 신고한 LNG 또는 LPG 한 연료만 당일 사용</td>
+<td>언론 인터뷰 단일 출처·중간 신뢰도</td>
+<td>2026년 최신 KPX 규칙, UGPS 입찰절차·변경로그</td>
+</tr>
+<tr>
+<td>4</td>
+<td>예측 개선 가치는 정확도 외 오예측 비용·운영·재무 영향으로 평가해야 함</td>
+<td>타 전력예측 활용 연구의 간접 적용·중간 신뢰도</td>
+<td>UGPS shadow baseline과 반사실 M-core 평가</td>
+</tr>
+<tr>
+<td>6</td>
+<td>파운데이션 모델은 사전학습 오염·분포변화·외생변수 의존성을 별도 검증해야 함</td>
+<td>2026년 단일 사전연구·중간 신뢰도</td>
+<td>한국 SMP 오염방지 기간과 복수시장 benchmark</td>
+</tr>
+<tr>
+<td>7</td>
+<td>M-core가 국내 전력시장 가격·발전량 모의에 사용됨</td>
+<td>공급사 문서가 아닌 에너지경제연구원 연구의 간접 기술</td>
+<td>공급사 기능표·실행화면·샘플 Input/Output</td>
+</tr>
+<tr>
+<td>7</td>
+<td>M-core가 발전계획·시장가격 분석 도구로 사용됨</td>
+<td>국회예산정책처 자료의 간접 기술, 인터페이스 상세 부재</td>
+<td>공급사·장인의공간 기술실사와 UGPS PoC</td>
+</tr>
+<tr>
+<td>10</td>
+<td>국소 shadow price가 입력조정 후보의 빠른 근사치가 될 수 있음</td>
+<td>비선형·정수문제에 대한 일반 사전연구의 간접 적용</td>
+<td>실제 M-core finite-difference·완전 재실행 비교</td>
+</tr>
+</tbody>
+</table>
+<h2 id="c-coverage-ledger">부록 C. Coverage Ledger</h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th style="text-align: right;">상태</th>
+<th style="text-align: right;">Coverage</th>
+<th style="text-align: right;">강한 주장</th>
+<th style="text-align: right;">약한 주장</th>
+<th>주요 공백</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td style="text-align: right;">researched</td>
+<td style="text-align: right;">1.00</td>
+<td style="text-align: right;">17</td>
+<td style="text-align: right;">0</td>
+<td>없음; 내부 RACI·M-core 사양은 후속 실사대상</td>
+</tr>
+<tr>
+<td>2</td>
+<td style="text-align: right;">researched</td>
+<td style="text-align: right;">0.91</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">1</td>
+<td>고유 운전특성, 연료계약·전환, 최신 적용절차</td>
+</tr>
+<tr>
+<td>3</td>
+<td style="text-align: right;">researched</td>
+<td style="text-align: right;">0.72</td>
+<td style="text-align: right;">15</td>
+<td style="text-align: right;">0</td>
+<td>내부 RACI·수기보정·예외·정비·M-core 사용 여부</td>
+</tr>
+<tr>
+<td>4</td>
+<td style="text-align: right;">researched</td>
+<td style="text-align: right;">0.86</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">1</td>
+<td>내부 병목·오류·손실·재현성 기준선</td>
+</tr>
+<tr>
+<td>5</td>
+<td style="text-align: right;">researched</td>
+<td style="text-align: right;">0.84</td>
+<td style="text-align: right;">15</td>
+<td style="text-align: right;">0</td>
+<td>UGPS 승인권한·위험선호·임계값·M-core 기능</td>
+</tr>
+<tr>
+<td>6</td>
+<td style="text-align: right;">researched</td>
+<td style="text-align: right;">0.91</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">1</td>
+<td>공식 한계발전기 라벨·내부 연결키·운영 임계값</td>
+</tr>
+<tr>
+<td>7</td>
+<td style="text-align: right;">researched</td>
+<td style="text-align: right;">0.81</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">2</td>
+<td>공식 M-core 사양·스키마·API·라이선스·동시성</td>
+</tr>
+<tr>
+<td>8</td>
+<td style="text-align: right;">researched</td>
+<td style="text-align: right;">0.90</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">0</td>
+<td>내부 원천 계약·ID·단위·개정정책, M-core 실제 스키마</td>
+</tr>
+<tr>
+<td>9</td>
+<td style="text-align: right;">researched</td>
+<td style="text-align: right;">0.86</td>
+<td style="text-align: right;">15</td>
+<td style="text-align: right;">0</td>
+<td>M-core 실행방식·결정성·오류코드·headless 지원</td>
+</tr>
+<tr>
+<td>10</td>
+<td style="text-align: right;">researched</td>
+<td style="text-align: right;">0.91</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">1</td>
+<td>UGPS 원인별 임계값·위험비용·자동조정 허용범위</td>
+</tr>
+<tr>
+<td>11</td>
+<td style="text-align: right;">researched</td>
+<td style="text-align: right;">0.84</td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;">0</td>
+<td>UGPS 연료·설비·열화·정비 제약과 최종 위험수용권자</td>
+</tr>
+<tr>
+<td>13</td>
+<td style="text-align: right;">researched</td>
+<td style="text-align: right;">0.90</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">0</td>
+<td>내부 정산·원가·열화·기회비용 산식과 기준선</td>
+</tr>
+<tr>
+<td>15</td>
+<td style="text-align: right;">researched</td>
+<td style="text-align: right;">0.88</td>
+<td style="text-align: right;">15</td>
+<td style="text-align: right;">0</td>
+<td>사건 유형별 false-alarm budget·SLA·RACI·승격기준</td>
+</tr>
+</tbody>
+</table>
+<h2 id="d-changelog">부록 D. Changelog</h2>
+<ul>
+<li>v1 (2026-08-02): initial map, approved by user.</li>
+<li>run 1 (2026-08-02): Part 1·2 researched; 38 claims, 19 unique sources, 37 solid and 1 weak.</li>
+<li>run 2 (2026-08-02): Part 3·4·5·6 researched; cumulative 94 claims, 40 unique sources, 91 solid and 3 weak. Parent sections A and B completed.</li>
+<li>run 3 (2026-08-02): Part 7·8·9·10·11·13·15 researched; cumulative 188 claims, 81 unique sources, 182 solid and 6 weak. All 13 leaf nodes and parent sections C and D completed; 52 map suggestions were recorded without changing the approved structure.</li>
+</ul></article>
+    <footer class="pagefoot">Generated 2026-08-03 · <a href="index.html">All reports</a></footer>
+  </main>
+</div>
+<div id="scrim"></div>
+<script>
+(function(){
+  var root=document.documentElement;
+  var tbtn=document.getElementById('theme-btn');
+  var stored=null; try{stored=localStorage.getItem('theme')}catch(e){}
+  if(stored)root.setAttribute('data-theme',stored);
+  tbtn.addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    var next = cur==='dark' ? 'light' : (cur==='light' ? 'dark' :
+      (matchMedia('(prefers-color-scheme:dark)').matches?'light':'dark'));
+    root.setAttribute('data-theme',next);
+    try{localStorage.setItem('theme',next)}catch(e){}
+  });
+
+  var toc=document.getElementById('toc'), scrim=document.getElementById('scrim'),
+      obtn=document.getElementById('toc-btn');
+  function close(){toc.classList.remove('open');scrim.classList.remove('open')}
+  if(obtn)obtn.addEventListener('click',function(){toc.classList.toggle('open');scrim.classList.toggle('open')});
+  scrim.addEventListener('click',close);
+  toc.addEventListener('click',function(e){if(e.target.tagName==='A')close()});
+
+  var flt=document.getElementById('toc-filter');
+  flt.addEventListener('input',function(){
+    var q=flt.value.trim().toLowerCase();
+    toc.querySelectorAll('a[data-t]').forEach(function(a){
+      var li=a.closest('li');
+      var hit=!q||a.getAttribute('data-t').indexOf(q)>-1;
+      if(li.classList.contains('part')){
+        var anyKid=[].some.call(li.querySelectorAll('li.leaf a'),function(k){
+          return !q||k.getAttribute('data-t').indexOf(q)>-1;});
+        li.classList.toggle('hide',!(hit||anyKid));
+      }else{li.classList.toggle('hide',!hit);}
+    });
+  });
+
+  // scroll-spy
+  var links={}, ids=[];
+  toc.querySelectorAll('a[href^="#"]').forEach(function(a){
+    var id=a.getAttribute('href').slice(1);links[id]=a;ids.push(id);});
+  var spy=new IntersectionObserver(function(es){
+    es.forEach(function(en){
+      if(en.isIntersecting){
+        for(var k in links)links[k].classList.remove('active');
+        var a=links[en.target.id];
+        if(a){a.classList.add('active');
+          a.scrollIntoView({block:'nearest'});}
+      }
+    });
+  },{rootMargin:'-10% 0px -80% 0px'});
+  ids.forEach(function(id){var el=document.getElementById(id);if(el)spy.observe(el);});
+})();
+</script>
+</body>
+</html>
